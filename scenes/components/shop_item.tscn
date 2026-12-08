@@ -1,0 +1,94 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/shop_item.gd" id="1_shop_item"]
+[ext_resource type="FontVariation" path="res://resources/bold_dot_font.tres" id="2_bold_font"]
+
+[node name="ShopItem" type="Button"]
+custom_minimum_size = Vector2(0, 88)
+size_flags_horizontal = 3
+script = ExtResource("1_shop_item")
+
+[node name="MarginContainer" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 4
+
+[node name="HBoxContainer" type="HBoxContainer" parent="MarginContainer"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="IconFrame" type="Control" parent="MarginContainer/HBoxContainer"]
+clip_contents = true
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="IconTexture" type="TextureRect" parent="MarginContainer/HBoxContainer/IconFrame"]
+unique_name_in_owner = true
+visible = false
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="LeftOffset" type="MarginContainer" parent="MarginContainer/HBoxContainer"]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/margin_bottom = 0
+
+[node name="LeftInfo" type="VBoxContainer" parent="MarginContainer/HBoxContainer/LeftOffset"]
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="NameLabel" type="Label" parent="MarginContainer/HBoxContainer/LeftOffset/LeftInfo"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "砂時計"
+text_overrun_behavior = 3
+
+[node name="CostLabel" type="Label" parent="MarginContainer/HBoxContainer/LeftOffset/LeftInfo"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.847059, 0.870588, 0.913725, 1)
+theme_override_fonts/font = ExtResource("2_bold_font")
+theme_override_font_sizes/font_size = 20
+text = "15 TP"
+
+[node name="MetaOffset" type="MarginContainer" parent="MarginContainer/HBoxContainer"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/margin_top = 2
+
+[node name="MetaLabel" type="Label" parent="MarginContainer/HBoxContainer/MetaOffset"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.62, 0.68, 0.45)
+theme_override_fonts/font = ExtResource("2_bold_font")
+theme_override_font_sizes/font_size = 56
+text = "0"
+horizontal_alignment = 2
+vertical_alignment = 1

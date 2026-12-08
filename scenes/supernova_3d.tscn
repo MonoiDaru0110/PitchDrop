@@ -1,0 +1,114 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scripts/supernova_3d.gd" id="1_supernova"]
+[ext_resource type="Shader" path="res://assets/shaders/glow_halo.gdshader" id="2_glow_shader"]
+[ext_resource type="Shader" path="res://assets/shaders/nebula_shell.gdshader" id="3_nebula_shader"]
+[ext_resource type="Shader" path="res://assets/shaders/star_surface.gdshader" id="4_star_shader"]
+
+[sub_resource type="Environment" id="Environment_space"]
+background_mode = 1
+background_color = Color(0.015, 0.02, 0.032, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.15, 0.18, 0.24, 1)
+ambient_light_energy = 0.25
+
+[sub_resource type="StandardMaterial3D" id="Mat_starfield"]
+shading_mode = 0
+albedo_color = Color(0.86, 0.90, 0.98, 1)
+
+[sub_resource type="SphereMesh" id="Mesh_star"]
+radius = 0.7
+height = 1.4
+radial_segments = 16
+rings = 8
+
+[sub_resource type="ShaderMaterial" id="ShaderMat_star"]
+shader = ExtResource("4_star_shader")
+shader_parameter/rim_color = Color(1, 0.85, 0.36, 1)
+shader_parameter/core_white = 0.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMat_glow"]
+render_priority = 2
+shader = ExtResource("2_glow_shader")
+shader_parameter/glow_color = Color(1, 0.8, 0.3, 1)
+shader_parameter/intensity = 1.8
+shader_parameter/spike_strength = 0.0
+shader_parameter/corona_time = 0.0
+shader_parameter/turbulence = 0.55
+
+[sub_resource type="QuadMesh" id="Mesh_glow"]
+size = Vector2(2.8, 2.8)
+
+[sub_resource type="ShaderMaterial" id="ShaderMat_nebula_inner"]
+render_priority = 1
+shader = ExtResource("3_nebula_shader")
+shader_parameter/inner_color = Color(0.2, 0.88, 0.84, 1)
+shader_parameter/mid_color = Color(0.45, 0.85, 0.55, 1)
+shader_parameter/outer_color = Color(0.92, 0.56, 0.22, 1)
+shader_parameter/spin_time = 0.0
+shader_parameter/opacity = 0.42
+
+[sub_resource type="ShaderMaterial" id="ShaderMat_nebula_outer"]
+render_priority = 0
+shader = ExtResource("3_nebula_shader")
+shader_parameter/inner_color = Color(0.35, 0.72, 0.95, 1)
+shader_parameter/mid_color = Color(0.92, 0.56, 0.22, 1)
+shader_parameter/outer_color = Color(0.78, 0.18, 0.38, 1)
+shader_parameter/spin_time = 0.0
+shader_parameter/opacity = 0.36
+
+[sub_resource type="SphereMesh" id="Mesh_nebula"]
+radius = 0.75
+height = 1.5
+radial_segments = 20
+rings = 10
+
+[node name="Supernova3D" type="Node3D"]
+script = ExtResource("1_supernova")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_space")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 5.2)
+fov = 61.9
+
+[node name="StarLight" type="OmniLight3D" parent="."]
+unique_name_in_owner = true
+light_color = Color(1, 0.78, 0.25, 1)
+light_energy = 2.0
+omni_range = 12.0
+
+[node name="Starfield" type="MultiMeshInstance3D" parent="."]
+unique_name_in_owner = true
+material_override = SubResource("Mat_starfield")
+
+[node name="StarMesh" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+mesh = SubResource("Mesh_star")
+surface_material_override/0 = SubResource("ShaderMat_star")
+
+[node name="GlowHalo" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+mesh = SubResource("Mesh_glow")
+surface_material_override/0 = SubResource("ShaderMat_glow")
+
+[node name="ShockwaveMesh" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+visible = false
+mesh = SubResource("Mesh_nebula")
+
+[node name="NebulaInner" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+visible = false
+transform = Transform3D(1, 0, 0, 0, 0.92, 0.39, 0, -0.39, 0.92, 0, 0, 0)
+mesh = SubResource("Mesh_nebula")
+surface_material_override/0 = SubResource("ShaderMat_nebula_inner")
+
+[node name="NebulaOuter" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+visible = false
+transform = Transform3D(0.94, 0.25, -0.22, -0.22, 0.96, 0.16, 0.25, -0.10, 0.96, 0, 0, 0)
+mesh = SubResource("Mesh_nebula")
+surface_material_override/0 = SubResource("ShaderMat_nebula_outer")

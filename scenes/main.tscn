@@ -1,0 +1,479 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Theme" path="res://resources/minimal_theme.tres" id="1_theme"]
+[ext_resource type="Script" path="res://scripts/main.gd" id="2_main"]
+[ext_resource type="PackedScene" path="res://scenes/pitch_drop_3d.tscn" id="3_pitch_3d"]
+[ext_resource type="PackedScene" path="res://scenes/components/pulse_click_button.tscn" id="4_pulse_btn"]
+[ext_resource type="Shader" path="res://assets/shaders/lcd_dot_overlay.gdshader" id="5_lcd_shader"]
+[ext_resource type="FontVariation" path="res://resources/bold_dot_font.tres" id="6_bold_font"]
+[ext_resource type="PackedScene" path="res://scenes/components/shop_tooltip.tscn" id="7_tooltip"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_lcd"]
+shader = ExtResource("5_lcd_shader")
+shader_parameter/dot_size = 3.0
+shader_parameter/grid_strength = 0.10
+shader_parameter/subpixel_tint = 0.04
+shader_parameter/chromatic_aberration = 0.0010
+shader_parameter/vignette_strength = 0.45
+shader_parameter/dither_strength = 0.024
+shader_parameter/color_levels = 40.0
+shader_parameter/contrast = 1.12
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_center"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_chrome_bg"]
+bg_color = Color(0.0627451, 0.0705882, 0.0901961, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_top_chrome"]
+content_margin_left = 16.0
+content_margin_top = 18.0
+content_margin_right = 16.0
+content_margin_bottom = 36.0
+bg_color = Color(0.0627451, 0.0705882, 0.0901961, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_debug_win"]
+content_margin_left = 16.0
+content_margin_top = 14.0
+content_margin_right = 16.0
+content_margin_bottom = 16.0
+bg_color = Color(0.055, 0.065, 0.085, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1.0, 0.52, 0.14, 0.85)
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 8
+shadow_offset = Vector2(3, 3)
+
+[node name="Main" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_theme")
+script = ExtResource("2_main")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0627451, 0.0705882, 0.0901961, 1)
+
+[node name="PitchDropFrame" type="Control" parent="."]
+clip_contents = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="PitchDropViewportContainer" type="SubViewportContainer" parent="PitchDropFrame"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch = true
+stretch_shrink = 3
+
+[node name="PitchDropViewport" type="SubViewport" parent="PitchDropFrame/PitchDropViewportContainer"]
+unique_name_in_owner = true
+handle_input_locally = false
+size = Vector2i(2, 2)
+render_target_update_mode = 4
+
+[node name="PitchDrop3D" parent="PitchDropFrame/PitchDropViewportContainer/PitchDropViewport" instance=ExtResource("3_pitch_3d")]
+unique_name_in_owner = true
+
+[node name="LcdDotOverlay" type="ColorRect" parent="PitchDropFrame"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+material = SubResource("ShaderMaterial_lcd")
+
+[node name="RootMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_bottom = 0
+
+[node name="Columns" type="HBoxContainer" parent="RootMargin"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="LeftPanel" type="PanelContainer" parent="RootMargin/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.9
+
+[node name="LeftVBox" type="VBoxContainer" parent="RootMargin/Columns/LeftPanel"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="CurrencySection" type="VBoxContainer" parent="RootMargin/Columns/LeftPanel/LeftVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="CurrencyCaption" type="Label" parent="RootMargin/Columns/LeftPanel/LeftVBox/CurrencySection"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.545098, 0.580392, 0.619608, 1)
+theme_override_font_sizes/font_size = 15
+text = "TIME POINTS"
+
+[node name="TpValueLabel" type="Label" parent="RootMargin/Columns/LeftPanel/LeftVBox/CurrencySection"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1.0, 0.52, 0.14, 1)
+theme_override_fonts/font = ExtResource("6_bold_font")
+theme_override_font_sizes/font_size = 42
+text = "0 TP"
+
+[node name="TpsRow" type="HBoxContainer" parent="RootMargin/Columns/LeftPanel/LeftVBox/CurrencySection"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TpsLabel" type="Label" parent="RootMargin/Columns/LeftPanel/LeftVBox/CurrencySection/TpsRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.545098, 0.580392, 0.619608, 1)
+theme_override_fonts/font = ExtResource("6_bold_font")
+theme_override_font_sizes/font_size = 16
+text = "0.0 TP/s"
+
+[node name="TpMultLabel" type="Label" parent="RootMargin/Columns/LeftPanel/LeftVBox/CurrencySection/TpsRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.08, 0.90, 0.58, 1)
+theme_override_fonts/font = ExtResource("6_bold_font")
+theme_override_font_sizes/font_size = 16
+text = "x1.0"
+
+[node name="TpFinalLabel" type="Label" parent="RootMargin/Columns/LeftPanel/LeftVBox/CurrencySection/TpsRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.91, 0.95, 1)
+theme_override_fonts/font = ExtResource("6_bold_font")
+theme_override_font_sizes/font_size = 16
+text = "= 0.0 TP/s"
+
+[node name="ClickButton" parent="RootMargin/Columns/LeftPanel/LeftVBox" instance=ExtResource("4_pulse_btn")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="HSeparator" type="HSeparator" parent="RootMargin/Columns/LeftPanel/LeftVBox"]
+layout_mode = 2
+
+[node name="FacilityHeader" type="Label" parent="RootMargin/Columns/LeftPanel/LeftVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.545098, 0.580392, 0.619608, 1)
+theme_override_font_sizes/font_size = 15
+text = "生産施設"
+
+[node name="FacilityScroll" type="ScrollContainer" parent="RootMargin/Columns/LeftPanel/LeftVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="FacilityList" type="VBoxContainer" parent="RootMargin/Columns/LeftPanel/LeftVBox/FacilityScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="CenterPanel" type="PanelContainer" parent="RootMargin/Columns"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxEmpty_center")
+
+[node name="CenterVBox" type="VBoxContainer" parent="RootMargin/Columns/CenterPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="TopChromePanel" type="PanelContainer" parent="RootMargin/Columns/CenterPanel/CenterVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_top_chrome")
+
+[node name="GoalHeader" type="VBoxContainer" parent="RootMargin/Columns/CenterPanel/CenterVBox/TopChromePanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="GoalCaption" type="Label" parent="RootMargin/Columns/CenterPanel/CenterVBox/TopChromePanel/GoalHeader"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1.0, 0.52, 0.14, 1)
+theme_override_font_sizes/font_size = 15
+text = "EXPERIMENT"
+horizontal_alignment = 1
+
+[node name="GoalLabel" type="Label" parent="RootMargin/Columns/CenterPanel/CenterVBox/TopChromePanel/GoalHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 27
+text = "目標：太陽の超新星爆発を待つ"
+horizontal_alignment = 1
+
+[node name="HSeparatorTop" type="HSeparator" parent="RootMargin/Columns/CenterPanel/CenterVBox"]
+layout_mode = 2
+
+[node name="PitchDropMargin" type="MarginContainer" parent="RootMargin/Columns/CenterPanel/CenterVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_bottom = 0
+
+[node name="CenterSpacer" type="Control" parent="RootMargin/Columns/CenterPanel/CenterVBox/PitchDropMargin"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="HSeparatorBottom" type="HSeparator" parent="RootMargin/Columns/CenterPanel/CenterVBox"]
+layout_mode = 2
+
+[node name="BottomChromePanel" type="PanelContainer" parent="RootMargin/Columns/CenterPanel/CenterVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_chrome_bg")
+
+[node name="TimerFooter" type="VBoxContainer" parent="RootMargin/Columns/CenterPanel/CenterVBox/BottomChromePanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TimeReadoutBox" type="VBoxContainer" parent="RootMargin/Columns/CenterPanel/CenterVBox/BottomChromePanel/TimerFooter"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="RemainingCaptionLabel" type="Label" parent="RootMargin/Columns/CenterPanel/CenterVBox/BottomChromePanel/TimerFooter/TimeReadoutBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 44
+text = "実験完了まで："
+horizontal_alignment = 0
+
+[node name="RemainingValueLabel" type="RichTextLabel" parent="RootMargin/Columns/CenterPanel/CenterVBox/BottomChromePanel/TimerFooter/TimeReadoutBox"]
+unique_name_in_owner = true
+clip_contents = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+mouse_filter = 2
+theme_override_fonts/normal_font = ExtResource("6_bold_font")
+theme_override_font_sizes/normal_font_size = 38
+bbcode_enabled = true
+text = "100 [font_size=31][color=#7d8590]Years[/color][/font_size] 000 [font_size=31][color=#7d8590]days[/color][/font_size] 00:00:00"
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+
+[node name="SpeedRow" type="HBoxContainer" parent="RootMargin/Columns/CenterPanel/CenterVBox/BottomChromePanel/TimerFooter"]
+layout_mode = 2
+
+[node name="SpeedLabel" type="Label" parent="RootMargin/Columns/CenterPanel/CenterVBox/BottomChromePanel/TimerFooter/SpeedRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(1.0, 0.52, 0.14, 1)
+theme_override_fonts/font = ExtResource("6_bold_font")
+theme_override_font_sizes/font_size = 22
+text = "進行速度 x1"
+horizontal_alignment = 0
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="ScaleModeButton" type="Button" parent="RootMargin/Columns/CenterPanel/CenterVBox/BottomChromePanel/TimerFooter/SpeedRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 34)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "表示: 通常"
+
+[node name="ExperimentProgress" type="ProgressBar" parent="RootMargin/Columns/CenterPanel/CenterVBox/BottomChromePanel/TimerFooter"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+show_percentage = false
+
+[node name="RightPanel" type="PanelContainer" parent="RootMargin/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.9
+
+[node name="RightVBox" type="VBoxContainer" parent="RootMargin/Columns/RightPanel"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="FlavorHeaderRow" type="HBoxContainer" parent="RootMargin/Columns/RightPanel/RightVBox"]
+layout_mode = 2
+
+[node name="FlavorHeader" type="Label" parent="RootMargin/Columns/RightPanel/RightVBox/FlavorHeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.545098, 0.580392, 0.619608, 1)
+theme_override_font_sizes/font_size = 15
+text = "観測記録"
+
+[node name="DebugWindowButton" type="Button" parent="RootMargin/Columns/RightPanel/RightVBox/FlavorHeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(92, 32)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+text = "DEBUG"
+
+[node name="FlavorBox" type="PanelContainer" parent="RootMargin/Columns/RightPanel/RightVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.42
+
+[node name="FlavorLabel" type="RichTextLabel" parent="RootMargin/Columns/RightPanel/RightVBox/FlavorBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/default_color = Color(0.756863, 0.788235, 0.831373, 1)
+theme_override_font_sizes/normal_font_size = 19
+scroll_following = true
+
+[node name="HSeparator" type="HSeparator" parent="RootMargin/Columns/RightPanel/RightVBox"]
+layout_mode = 2
+
+[node name="ResearchHeader" type="Label" parent="RootMargin/Columns/RightPanel/RightVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.545098, 0.580392, 0.619608, 1)
+theme_override_font_sizes/font_size = 15
+text = "研究"
+
+[node name="ResearchScroll" type="ScrollContainer" parent="RootMargin/Columns/RightPanel/RightVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.58
+horizontal_scroll_mode = 0
+
+[node name="ResearchList" type="VBoxContainer" parent="RootMargin/Columns/RightPanel/RightVBox/ResearchScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="ShopTooltip" parent="." instance=ExtResource("7_tooltip")]
+unique_name_in_owner = true
+visible = false
+z_index = 100
+layout_mode = 0
+
+[node name="DebugWindow" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+z_index = 200
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -410.0
+offset_top = 66.0
+offset_right = -24.0
+offset_bottom = 356.0
+grow_horizontal = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_debug_win")
+
+[node name="DebugVBox" type="VBoxContainer" parent="DebugWindow"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="DebugHeaderRow" type="HBoxContainer" parent="DebugWindow/DebugVBox"]
+layout_mode = 2
+
+[node name="DebugTitle" type="Label" parent="DebugWindow/DebugVBox/DebugHeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.52, 0.14, 1)
+theme_override_font_sizes/font_size = 18
+text = "DEBUG"
+
+[node name="DebugCloseButton" type="Button" parent="DebugWindow/DebugVBox/DebugHeaderRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 30)
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 16
+text = "×"
+
+[node name="HSeparator" type="HSeparator" parent="DebugWindow/DebugVBox"]
+layout_mode = 2
+
+[node name="ExpLabel" type="Label" parent="DebugWindow/DebugVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.69, 0.75, 1)
+theme_override_font_sizes/font_size = 13
+text = "実験シーン切り替え"
+
+[node name="DebugExperimentSelect" type="OptionButton" parent="DebugWindow/DebugVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+
+[node name="FontLabel" type="Label" parent="DebugWindow/DebugVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.69, 0.75, 1)
+theme_override_font_sizes/font_size = 13
+text = "フォント切り替え"
+
+[node name="DebugFontSelect" type="OptionButton" parent="DebugWindow/DebugVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+
+[node name="DebugIgnoreCostCheck" type="CheckBox" parent="DebugWindow/DebugVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "強化コスト無視"
+
+[node name="SpeedRow" type="HBoxContainer" parent="DebugWindow/DebugVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="DebugSpeedInput" type="LineEdit" parent="DebugWindow/DebugVBox/SpeedRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 15
+placeholder_text = "進行速度倍率 (例: 1e15)"
+
+[node name="DebugSpeedApply" type="Button" parent="DebugWindow/DebugVBox/SpeedRow"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "適用"

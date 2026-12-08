@@ -1,0 +1,144 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/shop_tooltip.gd" id="1_tooltip"]
+[ext_resource type="FontVariation" path="res://resources/bold_dot_font.tres" id="2_bold_font"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_floating"]
+content_margin_left = 14.0
+content_margin_top = 14.0
+content_margin_right = 14.0
+content_margin_bottom = 14.0
+bg_color = Color(0.055, 0.065, 0.085, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.45, 0.52, 0.64, 1)
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 6
+shadow_offset = Vector2(2, 2)
+
+[node name="ShopTooltip" type="PanelContainer"]
+custom_minimum_size = Vector2(300, 0)
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_floating")
+script = ExtResource("1_tooltip")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="HeaderRow" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="IconFrame" type="Control" parent="VBox/HeaderRow"]
+unique_name_in_owner = true
+clip_contents = true
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="TooltipIcon" type="TextureRect" parent="VBox/HeaderRow/IconFrame"]
+unique_name_in_owner = true
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TitleCol" type="VBoxContainer" parent="VBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="TooltipName" type="Label" parent="VBox/HeaderRow/TitleCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "砂時計"
+
+[node name="TooltipCount" type="Label" parent="VBox/HeaderRow/TitleCol"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.62, 0.68, 1)
+theme_override_fonts/font = ExtResource("2_bold_font")
+theme_override_font_sizes/font_size = 16
+text = "所持数: 0"
+
+[node name="TooltipPrice" type="Label" parent="VBox/HeaderRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 0
+theme_override_fonts/font = ExtResource("2_bold_font")
+theme_override_font_sizes/font_size = 16
+text = "15 TP"
+horizontal_alignment = 2
+
+[node name="HSeparator" type="HSeparator" parent="VBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="StatsCol" type="VBoxContainer" parent="VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="UnitRow" type="HBoxContainer" parent="VBox/StatsCol"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="UnitCaption" type="Label" parent="VBox/StatsCol/UnitRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.65, 0.69, 0.75, 1)
+theme_override_font_sizes/font_size = 16
+text = "1つ当たり"
+
+[node name="TooltipUnitValue" type="Label" parent="VBox/StatsCol/UnitRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_bold_font")
+theme_override_font_sizes/font_size = 16
+text = "0.5 TP/s"
+horizontal_alignment = 2
+
+[node name="TotalRow" type="HBoxContainer" parent="VBox/StatsCol"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TotalCaption" type="Label" parent="VBox/StatsCol/TotalRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.65, 0.69, 0.75, 1)
+theme_override_font_sizes/font_size = 16
+text = "総TP生産量"
+
+[node name="TooltipTotalValue" type="Label" parent="VBox/StatsCol/TotalRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1.0, 0.52, 0.14, 1)
+theme_override_fonts/font = ExtResource("2_bold_font")
+theme_override_font_sizes/font_size = 16
+text = "0.0 TP/s"
+horizontal_alignment = 2
+
+[node name="TooltipDesc" type="Label" parent="VBox"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.85, 0.90, 1)
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 3

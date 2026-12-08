@@ -1,0 +1,267 @@
+[gd_scene load_steps=27 format=3]
+
+[ext_resource type="Script" path="res://scripts/pitch_drop_3d.gd" id="1_script"]
+[ext_resource type="Script" path="res://scripts/facility_props_3d.gd" id="2_props"]
+
+[sub_resource type="Environment" id="Environment_lab"]
+background_mode = 1
+background_color = Color(0.08, 0.09, 0.12, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.24, 0.28, 0.36, 1)
+ambient_light_energy = 0.24
+fog_enabled = true
+fog_light_color = Color(0.11, 0.13, 0.17, 1)
+fog_density = 0.026
+
+[sub_resource type="StandardMaterial3D" id="Mat_stand"]
+albedo_color = Color(0.18, 0.20, 0.24, 1)
+metallic = 0.3
+roughness = 0.68
+
+[sub_resource type="StandardMaterial3D" id="Mat_amber_led"]
+albedo_color = Color(1.0, 0.52, 0.14, 1)
+emission_enabled = true
+emission = Color(1.0, 0.52, 0.14, 1)
+emission_energy_multiplier = 2.4
+
+[sub_resource type="StandardMaterial3D" id="Mat_glass"]
+transparency = 1
+cull_mode = 2
+albedo_color = Color(0.75, 0.82, 0.90, 0.20)
+roughness = 0.14
+disable_receive_shadows = true
+
+[sub_resource type="StandardMaterial3D" id="Mat_glass_rim"]
+transparency = 1
+albedo_color = Color(0.86, 0.92, 0.98, 0.55)
+roughness = 0.08
+disable_receive_shadows = true
+
+[sub_resource type="StandardMaterial3D" id="Mat_pitch"]
+albedo_color = Color(0.02, 0.024, 0.032, 1)
+metallic = 0.3
+specular = 1.0
+roughness = 0.08
+rim_enabled = true
+rim = 0.45
+rim_tint = 0.5
+
+[sub_resource type="BoxMesh" id="Mesh_back_wall"]
+size = Vector3(18.0, 9.0, 0.3)
+
+[sub_resource type="BoxMesh" id="Mesh_table_top"]
+size = Vector3(6.8, 0.16, 3.2)
+
+[sub_resource type="BoxMesh" id="Mesh_room_floor"]
+size = Vector3(18.0, 0.2, 14.0)
+
+[sub_resource type="BoxMesh" id="Mesh_stand_base"]
+size = Vector3(1.4, 0.08, 1.0)
+
+[sub_resource type="CylinderMesh" id="Mesh_stand_rod"]
+top_radius = 0.04
+bottom_radius = 0.04
+height = 2.05
+radial_segments = 6
+rings = 1
+
+[sub_resource type="BoxMesh" id="Mesh_clamp_arm"]
+size = Vector3(0.54, 0.06, 0.08)
+
+[sub_resource type="BoxMesh" id="Mesh_led"]
+size = Vector3(0.07, 0.07, 0.11)
+
+[sub_resource type="CylinderMesh" id="Mesh_funnel_cone"]
+top_radius = 0.52
+bottom_radius = 0.09
+height = 0.68
+radial_segments = 8
+rings = 1
+cap_top = false
+
+[sub_resource type="CylinderMesh" id="Mesh_funnel_stem"]
+top_radius = 0.09
+bottom_radius = 0.09
+height = 0.22
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Mesh_pitch_reservoir"]
+top_radius = 0.42
+bottom_radius = 0.075
+height = 0.52
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Mesh_pitch_stem"]
+top_radius = 0.075
+bottom_radius = 0.075
+height = 0.24
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Mesh_pitch_neck"]
+top_radius = 0.075
+bottom_radius = 0.036
+height = 1.0
+radial_segments = 8
+rings = 1
+
+[sub_resource type="SphereMesh" id="Mesh_pitch_bulb"]
+radius = 0.12
+height = 0.26
+radial_segments = 8
+rings = 5
+
+[sub_resource type="CylinderMesh" id="Mesh_beaker"]
+top_radius = 0.34
+bottom_radius = 0.34
+height = 0.54
+radial_segments = 8
+rings = 1
+cap_top = false
+
+[sub_resource type="TorusMesh" id="Mesh_beaker_rim"]
+inner_radius = 0.325
+outer_radius = 0.355
+rings = 8
+ring_segments = 4
+
+[sub_resource type="CylinderMesh" id="Mesh_pitch_pool"]
+top_radius = 0.31
+bottom_radius = 0.31
+height = 0.08
+radial_segments = 8
+rings = 1
+
+[node name="PitchDrop3D" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_lab")
+
+[node name="LabSpotLight" type="SpotLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, -4.37114e-08, 1, 0, -1, -4.37114e-08, 0, 2.72, 0)
+light_color = Color(1.0, 0.96, 0.86, 1)
+light_energy = 22.0
+shadow_enabled = false
+shadow_bias = 0.06
+shadow_normal_bias = 0.8
+shadow_blur = 1.8
+spot_range = 9.5
+spot_attenuation = 1.35
+spot_angle = 52.0
+spot_angle_attenuation = 1.35
+
+[node name="DropHighlightLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.55, 1.05, 0.85)
+light_color = Color(0.96, 0.98, 1.0, 1)
+light_energy = 1.8
+omni_range = 1.6
+omni_attenuation = 1.8
+
+[node name="CameraPivot" type="Node3D" parent="."]
+transform = Transform3D(0.955336, 0, 0.29552, 0, 1, 0, -0.29552, 0, 0.955336, 0, 0, 0)
+
+[node name="Camera3D" type="Camera3D" parent="CameraPivot"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.48, 3.55)
+fov = 56.5
+
+[node name="EnvironmentRoom" type="Node3D" parent="."]
+
+[node name="BackWall" type="MeshInstance3D" parent="EnvironmentRoom"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -5.5)
+mesh = SubResource("Mesh_back_wall")
+
+[node name="TableFloor" type="MeshInstance3D" parent="EnvironmentRoom"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.07, 0.0)
+mesh = SubResource("Mesh_table_top")
+
+[node name="RoomFloor" type="MeshInstance3D" parent="EnvironmentRoom"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.8, -1.0)
+mesh = SubResource("Mesh_room_floor")
+
+[node name="Apparatus" type="Node3D" parent="."]
+
+[node name="StandBase" type="MeshInstance3D" parent="Apparatus"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+mesh = SubResource("Mesh_stand_base")
+surface_material_override/0 = SubResource("Mat_stand")
+
+[node name="StandRod" type="MeshInstance3D" parent="Apparatus"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.52, 1.06, 0)
+mesh = SubResource("Mesh_stand_rod")
+surface_material_override/0 = SubResource("Mat_stand")
+
+[node name="ClampArm" type="MeshInstance3D" parent="Apparatus"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 1.55, 0)
+mesh = SubResource("Mesh_clamp_arm")
+surface_material_override/0 = SubResource("Mat_stand")
+
+[node name="IndicatorLED" type="MeshInstance3D" parent="Apparatus"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.52, 1.55, 0)
+mesh = SubResource("Mesh_led")
+surface_material_override/0 = SubResource("Mat_amber_led")
+
+[node name="PitchReservoir" type="MeshInstance3D" parent="Apparatus"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0)
+mesh = SubResource("Mesh_pitch_reservoir")
+surface_material_override/0 = SubResource("Mat_pitch")
+
+[node name="PitchStem" type="MeshInstance3D" parent="Apparatus"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.18, 0)
+mesh = SubResource("Mesh_pitch_stem")
+surface_material_override/0 = SubResource("Mat_pitch")
+
+[node name="PitchNeck" type="MeshInstance3D" parent="Apparatus"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 0.2, 0, 0, 0, 1, 0, 0.96, 0)
+mesh = SubResource("Mesh_pitch_neck")
+surface_material_override/0 = SubResource("Mat_pitch")
+
+[node name="PitchBulb" type="MeshInstance3D" parent="Apparatus"]
+unique_name_in_owner = true
+transform = Transform3D(0.7, 0, 0, 0, 0.85, 0, 0, 0, 0.7, 0, 0.86, 0)
+mesh = SubResource("Mesh_pitch_bulb")
+surface_material_override/0 = SubResource("Mat_pitch")
+
+[node name="PitchPool" type="MeshInstance3D" parent="Apparatus"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.12, 0)
+mesh = SubResource("Mesh_pitch_pool")
+surface_material_override/0 = SubResource("Mat_pitch")
+
+[node name="FunnelCone" type="MeshInstance3D" parent="Apparatus"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.62, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_funnel_cone")
+surface_material_override/0 = SubResource("Mat_glass")
+
+[node name="FunnelStem" type="MeshInstance3D" parent="Apparatus"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.17, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_funnel_stem")
+surface_material_override/0 = SubResource("Mat_glass")
+
+[node name="BeakerGlass" type="MeshInstance3D" parent="Apparatus"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_beaker")
+surface_material_override/0 = SubResource("Mat_glass")
+
+[node name="BeakerRim" type="MeshInstance3D" parent="Apparatus"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+cast_shadow = 0
+mesh = SubResource("Mesh_beaker_rim")
+surface_material_override/0 = SubResource("Mat_glass_rim")
+
+[node name="FacilityProps" type="Node3D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("2_props")

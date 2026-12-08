@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" shape-rendering="crispEdges">
+  <g fill="#FFFFFF">
+    <!-- Central star -->
+    <rect x="6" y="6" width="4" height="4"/>
+    <!-- Segmented Dyson belt ring -->
+    <rect x="4" y="2" width="3" height="1"/>
+    <rect x="9" y="2" width="3" height="1"/>
+    <rect x="2" y="4" width="1" height="3"/>
+    <rect x="13" y="4" width="1" height="3"/>
+    <rect x="2" y="9" width="1" height="3"/>
+    <rect x="13" y="9" width="1" height="3"/>
+    <rect x="4" y="13" width="3" height="1"/>
+    <rect x="9" y="13" width="3" height="1"/>
+  </g>
+</svg>
