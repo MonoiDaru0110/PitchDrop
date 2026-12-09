@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Theme" path="res://resources/minimal_theme.tres" id="1_theme"]
 [ext_resource type="Script" path="res://scripts/main.gd" id="2_main"]
@@ -45,6 +45,30 @@ border_color = Color(1.0, 0.52, 0.14, 0.85)
 shadow_color = Color(0, 0, 0, 0.45)
 shadow_size = 8
 shadow_offset = Vector2(3, 3)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bulk_normal"]
+content_margin_left = 8.0
+content_margin_top = 3.0
+content_margin_right = 8.0
+content_margin_bottom = 3.0
+bg_color = Color(0.06, 0.07, 0.09, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.17, 0.195, 0.24, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bulk_active"]
+content_margin_left = 8.0
+content_margin_top = 3.0
+content_margin_right = 8.0
+content_margin_bottom = 3.0
+bg_color = Color(0.12, 0.14, 0.18, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1.0, 0.52, 0.14, 1)
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -187,11 +211,64 @@ layout_mode = 2
 [node name="HSeparator" type="HSeparator" parent="RootMargin/Columns/LeftPanel/LeftVBox"]
 layout_mode = 2
 
-[node name="FacilityHeader" type="Label" parent="RootMargin/Columns/LeftPanel/LeftVBox"]
+[node name="FacilityHeaderRow" type="HBoxContainer" parent="RootMargin/Columns/LeftPanel/LeftVBox"]
 layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="FacilityHeader" type="Label" parent="RootMargin/Columns/LeftPanel/LeftVBox/FacilityHeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.545098, 0.580392, 0.619608, 1)
 theme_override_font_sizes/font_size = 15
 text = "生産施設"
+
+[node name="BulkBuyBar" type="HBoxContainer" parent="RootMargin/Columns/LeftPanel/LeftVBox/FacilityHeaderRow"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 0
+
+[node name="Buy1Btn" type="Button" parent="RootMargin/Columns/LeftPanel/LeftVBox/FacilityHeaderRow/BulkBuyBar"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_bulk_active")
+theme_override_styles/hover = SubResource("StyleBoxFlat_bulk_active")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_bulk_active")
+text = "x1"
+
+[node name="Buy10Btn" type="Button" parent="RootMargin/Columns/LeftPanel/LeftVBox/FacilityHeaderRow/BulkBuyBar"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_bulk_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_bulk_active")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_bulk_active")
+text = "x10"
+
+[node name="Buy100Btn" type="Button" parent="RootMargin/Columns/LeftPanel/LeftVBox/FacilityHeaderRow/BulkBuyBar"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_bulk_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_bulk_active")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_bulk_active")
+text = "x100"
+
+[node name="BuyMaxBtn" type="Button" parent="RootMargin/Columns/LeftPanel/LeftVBox/FacilityHeaderRow/BulkBuyBar"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_bulk_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_bulk_active")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_bulk_active")
+text = "最大"
 
 [node name="FacilityScroll" type="ScrollContainer" parent="RootMargin/Columns/LeftPanel/LeftVBox"]
 layout_mode = 2

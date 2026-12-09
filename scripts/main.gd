@@ -11,18 +11,21 @@ const EXPERIMENTS: Array[Dictionary] = [
 		"label": "1. ピッチドロップ",
 		"goal": "目標：太陽の超新星爆発を待つ",
 		"duration": 3153600000.0, # 100 Years
+		"min_clear_seconds": 60.0,
 	},
 	{
 		"id": "supernova",
 		"label": "2. 太陽の超新星爆発",
 		"goal": "目標：白色矮星の誕生を待つ",
 		"duration": 1.5768e17, # 5.0e9 Years
+		"min_clear_seconds": 90.0,
 	},
 	{
 		"id": "black_hole",
 		"label": "3. ブラックホールの蒸発",
 		"goal": "目標：宇宙の熱的死を待つ",
-		"duration": 3.1536e74, # 1.0e67 Years
+		"duration": 3.1536e107, # 1.0e100 Years
+		"min_clear_seconds": 120.0,
 	},
 ]
 
@@ -31,6 +34,7 @@ var _tp: float = 0.0
 var _click_power: int = 1
 var _tp_boost_level: int = 0
 var _tp_boost_phase2_level: int = 0
+var _tp_boost_phase3_level: int = 0
 var _accel_level: int = 0
 var _click_tps_ratio: float = 0.0
 var _combo_unlocked: bool = false
@@ -39,6 +43,12 @@ var _combo_hold_timer: float = 0.0
 var _combo_max_bonus: float = 1.0
 var _click_time_unlocked: bool = false
 var _click_time_base: float = 0.1
+var _facility_speed_bonus_level: int = 0
+var _bulk_buy_unlocked: bool = false
+var _buy_mode: int = 1
+var _bulk_style_active: StyleBox
+var _bulk_style_normal: StyleBox
+var _base_experiment_speed: float = 1.0
 var _experiment_speed: float = 1.0
 var _remaining_seconds: float = 3153600000.0 # 100 years
 var _total_seconds: float = 3153600000.0
@@ -182,6 +192,79 @@ var _facilities: Array[Dictionary] = [
 		"min_phase": 1,
 		"icon": "res://assets/icons/cmb_observer.svg",
 		"flavor": "絶対零度近くに冷却された観測器で宇宙最古の残光を捉え、開闢から続く時間の総量を測る。"
+	},
+	{
+		"id": "penrose_gen",
+		"name": "ペンローズ発電機",
+		"desc": "+3.00e13 TP / 秒",
+		"base_cost": 2.0e16,
+		"cost_scale": 1.15,
+		"tps": 3.0e13,
+		"count": 0,
+		"min_phase": 2,
+		"phase_first": true,
+		"icon": "res://assets/icons/penrose_gen.svg",
+		"flavor": "ブラックホールのエルゴ領域に質量を投げ込み、回転エネルギーとTPを強引に掠め取る。"
+	},
+	{
+		"id": "hawking_condenser",
+		"name": "ホーキング放射凝縮器",
+		"desc": "+2.60e14 TP / 秒",
+		"base_cost": 3.0e17,
+		"cost_scale": 1.15,
+		"tps": 2.6e14,
+		"count": 0,
+		"min_phase": 2,
+		"icon": "res://assets/icons/hawking_condenser.svg",
+		"flavor": "事象の地平面から滲み出るわずかな量子ゆらぎを捕獲し、純粋な時間粒子へと凝縮する。"
+	},
+	{
+		"id": "time_machine",
+		"name": "タイムマシン",
+		"desc": "+2.20e15 TP / 秒",
+		"base_cost": 4.5e18,
+		"cost_scale": 1.15,
+		"tps": 2.2e15,
+		"count": 0,
+		"min_phase": 2,
+		"icon": "res://assets/icons/time_machine.svg",
+		"flavor": "同じ一秒をワームホールで過去へ送り返し、因果律を無視して何度もTPを搾り取る。"
+	},
+	{
+		"id": "gravity_crystal",
+		"name": "重力時間結晶炉",
+		"desc": "+1.90e16 TP / 秒",
+		"base_cost": 7.0e19,
+		"cost_scale": 1.15,
+		"tps": 1.9e16,
+		"count": 0,
+		"min_phase": 2,
+		"icon": "res://assets/icons/gravity_crystal.svg",
+		"flavor": "事象境界ギリギリの極端な重力で外宇宙の数億年を一瞬へ圧縮し、時間の結晶を精製する。"
+	},
+	{
+		"id": "vacuum_pump",
+		"name": "量子真空汲み上げ機",
+		"desc": "+1.60e17 TP / 秒",
+		"base_cost": 1.0e21,
+		"cost_scale": 1.15,
+		"tps": 1.6e17,
+		"count": 0,
+		"min_phase": 2,
+		"icon": "res://assets/icons/vacuum_pump.svg",
+		"flavor": "虚無の底をわずかに突き崩し、ゼロ点エネルギーの海から未発生の時間を直接汲み上げる。"
+	},
+	{
+		"id": "entropy_reverser",
+		"name": "エントロピー逆転機関",
+		"desc": "+1.40e18 TP / 秒",
+		"base_cost": 1.5e22,
+		"cost_scale": 1.15,
+		"tps": 1.4e18,
+		"count": 0,
+		"min_phase": 2,
+		"icon": "res://assets/icons/entropy_reverser.svg",
+		"flavor": "熱力学第二法則を力技でねじ伏せ、終わりゆく宇宙の果てから時間を逆流させる究極の機関。"
 	},
 ]
 
@@ -460,6 +543,150 @@ var _researches: Array[Dictionary] = [
 		"icon": "res://assets/icons/click_time_p2.svg",
 		"flavor": "宇宙最古の残光を観測する視線が因果を深く貫き、一拍の重みを増大させる。"
 	},
+	{
+		"id": "tp_boost_phase3",
+		"name": "事象の地平面抽出",
+		"desc": "全TP入手量 +30%",
+		"cost": 1.0e20,
+		"cost_scale": 3.0,
+		"count": 0,
+		"max_level": 10,
+		"repeatable": true,
+		"purchased": false,
+		"effect": "tp_boost_p3",
+		"min_phase": 2,
+		"unlock_facility": "gravity_crystal",
+		"value": 0.30,
+		"icon": "res://assets/icons/bh_boost.svg",
+		"flavor": "事象の地平面に刻まれたホログラフィック情報そのものを読み取り、全系のTP産出を底上げする。"
+	},
+	{
+		"id": "penrose_gen_x2",
+		"name": "超放射ペンローズ発電機",
+		"desc": "ペンローズ発電機のTP生産量 x2.0",
+		"cost": 2.0e18,
+		"purchased": false,
+		"effect": "facility_mult",
+		"target_facility": "penrose_gen",
+		"unlock_facility": "penrose_gen",
+		"min_phase": 2,
+		"value": 2.0,
+		"icon": "res://assets/icons/penrose_gen_gold.svg",
+		"flavor": "ブラックホール周囲の鏡面共鳴により、エルゴ領域からの超放射増幅を倍加させる。"
+	},
+	{
+		"id": "hawking_condenser_x2",
+		"name": "量子ホーキング放射凝縮器",
+		"desc": "ホーキング放射凝縮器のTP生産量 x2.0",
+		"cost": 3.0e19,
+		"purchased": false,
+		"effect": "facility_mult",
+		"target_facility": "hawking_condenser",
+		"unlock_facility": "hawking_condenser",
+		"min_phase": 2,
+		"value": 2.0,
+		"icon": "res://assets/icons/hawking_condenser_gold.svg",
+		"flavor": "事象境界で生まれる仮想粒子対を強制分離し、蒸発エネルギーの回収効率を倍にする。"
+	},
+	{
+		"id": "time_machine_x2",
+		"name": "多層ループタイムマシン",
+		"desc": "タイムマシンのTP生産量 x2.0",
+		"cost": 4.5e20,
+		"purchased": false,
+		"effect": "facility_mult",
+		"target_facility": "time_machine",
+		"unlock_facility": "time_machine",
+		"min_phase": 2,
+		"value": 2.0,
+		"icon": "res://assets/icons/time_machine_gold.svg",
+		"flavor": "自己無撞着な閉じた時間的曲線を二重に折り畳み、一秒から二倍の時間粒子を取り出す。"
+	},
+	{
+		"id": "gravity_crystal_x2",
+		"name": "臨界重力時間結晶炉",
+		"desc": "重力時間結晶炉のTP生産量 x2.0",
+		"cost": 7.0e21,
+		"purchased": false,
+		"effect": "facility_mult",
+		"target_facility": "gravity_crystal",
+		"unlock_facility": "gravity_crystal",
+		"min_phase": 2,
+		"value": 2.0,
+		"icon": "res://assets/icons/gravity_crystal_gold.svg",
+		"flavor": "無限に近い重力赤方偏移の中で結晶格子を成長させ、時間密度を二倍に凝縮する。"
+	},
+	{
+		"id": "vacuum_pump_x2",
+		"name": "深層量子真空汲み上げ機",
+		"desc": "量子真空汲み上げ機のTP生産量 x2.0",
+		"cost": 1.0e23,
+		"purchased": false,
+		"effect": "facility_mult",
+		"target_facility": "vacuum_pump",
+		"unlock_facility": "vacuum_pump",
+		"min_phase": 2,
+		"value": 2.0,
+		"icon": "res://assets/icons/vacuum_pump_gold.svg",
+		"flavor": "偽の真空をトンネル効果でさらに深く掘り下げ、無の深淵から倍の時間を引き上げる。"
+	},
+	{
+		"id": "entropy_reverser_x2",
+		"name": "マクスウェルの悪魔",
+		"desc": "エントロピー逆転機関のTP生産量 x2.0",
+		"cost": 1.5e24,
+		"purchased": false,
+		"effect": "facility_mult",
+		"target_facility": "entropy_reverser",
+		"unlock_facility": "entropy_reverser",
+		"min_phase": 2,
+		"value": 2.0,
+		"icon": "res://assets/icons/entropy_reverser_gold.svg",
+		"flavor": "あらゆる熱揺らぎを選別する究極の知性が、宇宙の熱的死を逆転させて倍のTPを生み出す。"
+	},
+	{
+		"id": "facility_speed_bonus",
+		"name": "時空並列同調",
+		"desc": "各生産施設の所持数に応じた進行速度ボーナスを強化（Lv毎に実験室 +0.004 / 太陽 +0.02 / BH +0.04）",
+		"cost": 2.0e17,
+		"cost_scale": 15.0,
+		"count": 0,
+		"max_level": 5,
+		"repeatable": true,
+		"purchased": false,
+		"effect": "facility_speed_bonus",
+		"unlock_facility": "penrose_gen",
+		"min_phase": 2,
+		"value": 1.0,
+		"icon": "res://assets/icons/facility_speed.svg",
+		"flavor": "あらゆる時代の計器と超技術を単一の時間軸へ同期させ、その総数そのものを加速の推進力へ変える。"
+	},
+	{
+		"id": "bulk_buy_unlock",
+		"name": "一括購買プロトコル",
+		"desc": "生産施設の一括購入（x1 / x10 / x100 / 最大）を解放",
+		"cost": 2.0e17,
+		"purchased": false,
+		"effect": "bulk_buy",
+		"unlock_facility": "penrose_gen",
+		"min_phase": 2,
+		"value": 1.0,
+		"icon": "res://assets/icons/bulk_buy.svg",
+		"flavor": "時空を超えて資材を同時に転送し、あらゆる施設を束で構築する購買プロトコルを確立する。"
+	},
+	{
+		"id": "click_time_skip_p3",
+		"name": "時間干渉クリック++",
+		"desc": "時間干渉クリックの基本進行時間を 0.25秒 に強化",
+		"cost": 1.5e23,
+		"purchased": false,
+		"effect": "click_time_base",
+		"unlock_facility": "entropy_reverser",
+		"min_phase": 2,
+		"value": 0.25,
+		"icon": "res://assets/icons/click_time_p2.svg",
+		"flavor": "エントロピーの矢をも指先で押し進め、一撃ごとに宇宙の寿命を大きく削り取る。"
+	},
 ]
 
 const DEBUG_FONTS: Array[Dictionary] = [
@@ -489,6 +716,7 @@ var _cutscene_vignette: float = 0.0
 var _ui_bg_fade: float = 0.0
 var _fade_bg_nodes: Array[CanvasItem] = []
 var _empty_style: StyleBoxEmpty
+var _btn_empty_styles: Dictionary = {}
 var _btn_empty_applied: bool = false
 
 @onready var _left_panel: PanelContainer = $RootMargin/Columns/LeftPanel
@@ -504,6 +732,11 @@ var _btn_empty_applied: bool = false
 @onready var _tp_final_label: Label = %TpFinalLabel
 @onready var _click_button: PulseClickButton = %ClickButton
 @onready var _facility_list: VBoxContainer = %FacilityList
+@onready var _bulk_buy_bar: HBoxContainer = %BulkBuyBar
+@onready var _buy_1_btn: Button = %Buy1Btn
+@onready var _buy_10_btn: Button = %Buy10Btn
+@onready var _buy_100_btn: Button = %Buy100Btn
+@onready var _buy_max_btn: Button = %BuyMaxBtn
 @onready var _goal_label: Label = %GoalLabel
 @onready var _pitch_drop_viewport: SubViewport = %PitchDropViewport
 @onready var _pitch_drop_3d: PitchDrop3D = %PitchDrop3D
@@ -534,6 +767,12 @@ func _ready() -> void:
 	_debug_ignore_cost_check.toggled.connect(_on_debug_ignore_cost_toggled)
 	_debug_speed_apply.pressed.connect(_on_debug_speed_apply_pressed)
 	_debug_speed_input.text_submitted.connect(_on_debug_speed_submitted)
+	_bulk_style_active = _buy_1_btn.get_theme_stylebox("normal")
+	_bulk_style_normal = _buy_10_btn.get_theme_stylebox("normal")
+	_buy_1_btn.pressed.connect(_set_buy_mode.bind(1))
+	_buy_10_btn.pressed.connect(_set_buy_mode.bind(10))
+	_buy_100_btn.pressed.connect(_set_buy_mode.bind(100))
+	_buy_max_btn.pressed.connect(_set_buy_mode.bind(-1))
 	_setup_experiments()
 	_pitch_drop_3d.exit_cutscene_finished.connect(_on_pitch_drop_exit_cutscene_finished)
 	_pitch_drop_3d.warp_cutscene_finished.connect(_on_supernova_warp_cutscene_finished)
@@ -558,7 +797,7 @@ func _process(delta: float) -> void:
 	if tps > 0.0:
 		_tp += tps * delta
 
-	_remaining_seconds = maxf(0.0, _remaining_seconds - delta * _experiment_speed)
+	_remaining_seconds = maxf(0.0, _remaining_seconds - delta * _get_effective_experiment_speed())
 	var linear_progress := clampf(1.0 - (_remaining_seconds / _total_seconds), 0.0, 1.0)
 	_update_active_experiment_3d(linear_progress)
 
@@ -613,6 +852,7 @@ func _reset_progression_state() -> void:
 	_click_power = 1
 	_tp_boost_level = 0
 	_tp_boost_phase2_level = 0
+	_tp_boost_phase3_level = 0
 	_accel_level = 0
 	_combo_unlocked = false
 	_combo_charge = 0.0
@@ -620,7 +860,11 @@ func _reset_progression_state() -> void:
 	_combo_max_bonus = 1.0
 	_click_time_unlocked = false
 	_click_time_base = 0.1
+	_facility_speed_bonus_level = 0
+	_bulk_buy_unlocked = false
+	_buy_mode = 1
 	_click_tps_ratio = 0.0
+	_base_experiment_speed = 1.0
 	_experiment_speed = 1.0
 	_hovered_facility_id = ""
 	_hovered_research_id = ""
@@ -632,6 +876,9 @@ func _reset_progression_state() -> void:
 	for item in _researches:
 		item["count"] = 0
 		item["purchased"] = false
+	for res_node in _research_nodes.values():
+		if res_node is ShopItem:
+			(res_node as ShopItem).cancel_purchase_hide()
 
 
 func _simulate_debug_progression(target_phase_index: int) -> void:
@@ -639,7 +886,7 @@ func _simulate_debug_progression(target_phase_index: int) -> void:
 	if target_phase_index <= 0:
 		return
 
-	var total_budget: float = 3.0e9 if target_phase_index == 1 else 2.0e16
+	var total_budget: float = 3.0e9 if target_phase_index == 1 else 2.0e17
 	var remaining: float = total_budget
 
 	for _step in range(2000):
@@ -651,7 +898,7 @@ func _simulate_debug_progression(target_phase_index: int) -> void:
 			if int(item.get("min_phase", 0)) >= target_phase_index:
 				continue
 			var effect: String = str(item["effect"])
-			if effect != "accel" and effect != "combo_mult" and effect != "combo_cap" and effect != "click_time" and effect != "click_time_base" and effect != "click_tps":
+			if effect != "accel" and effect != "facility_speed_bonus" and effect != "combo_mult" and effect != "combo_cap" and effect != "click_time" and effect != "click_time_base" and effect != "click_tps":
 				continue
 			var is_rep: bool = item.get("repeatable", false)
 			if not is_rep and bool(item["purchased"]):
@@ -704,7 +951,7 @@ func _simulate_debug_progression(target_phase_index: int) -> void:
 			if int(item.get("min_phase", 0)) >= target_phase_index:
 				continue
 			var effect: String = str(item["effect"])
-			if effect != "facility_mult" and effect != "tp_boost" and effect != "tp_boost_p2":
+			if effect != "facility_mult" and effect != "tp_boost" and effect != "tp_boost_p2" and effect != "tp_boost_p3":
 				continue
 			var is_rep: bool = item.get("repeatable", false)
 			var max_lv: int = int(item.get("max_level", -1))
@@ -723,7 +970,7 @@ func _simulate_debug_progression(target_phase_index: int) -> void:
 				if not target_fac.is_empty():
 					delta_tps = float(target_fac["tps"]) * float(target_fac["count"]) * (float(item["value"]) - 1.0) * boost_mult
 			else:
-				var base_boost_sum: float = 1.0 + 0.20 * float(_tp_boost_level) + 0.25 * float(_tp_boost_phase2_level)
+				var base_boost_sum: float = 1.0 + 0.20 * float(_tp_boost_level) + 0.25 * float(_tp_boost_phase2_level) + 0.30 * float(_tp_boost_phase3_level)
 				delta_tps = _get_base_tps() * boost_mult * (float(item["value"]) / base_boost_sum)
 			if delta_tps > 0.0:
 				var roi: float = cost / delta_tps
@@ -738,6 +985,7 @@ func _simulate_debug_progression(target_phase_index: int) -> void:
 		remaining -= best_cost
 		if best_kind == "facility":
 			best_item["count"] = int(best_item["count"]) + 1
+			_recompute_experiment_speed()
 		else:
 			if bool(best_item.get("repeatable", false)):
 				best_item["count"] = int(best_item.get("count", 0)) + 1
@@ -845,7 +1093,8 @@ func _apply_debug_speed(raw_text: String) -> void:
 	var cleaned := raw_text.strip_edges().replace(",", "")
 	if cleaned.is_valid_float():
 		var val := maxf(0.0, float(cleaned))
-		_experiment_speed = val
+		_base_experiment_speed = val / maxf(_get_facility_speed_multiplier(), 1.0)
+		_recompute_experiment_speed()
 		_refresh_ui()
 
 
@@ -922,21 +1171,28 @@ func _on_click_pressed() -> void:
 		_combo_hold_timer = 0.35
 	_tp += _get_click_gain()
 	if _click_time_unlocked:
-		_remaining_seconds = maxf(0.0, _remaining_seconds - _click_time_base * _experiment_speed)
+		_remaining_seconds = maxf(0.0, _remaining_seconds - _click_time_base * _get_effective_experiment_speed())
 	_refresh_ui()
 
 
 func _on_facility_requested(item_id: String) -> void:
 	for item in _facilities:
 		if item["id"] == item_id:
-			var cost := _get_facility_cost(item)
-			if _debug_ignore_cost or _tp >= cost:
+			var buy_info := _get_facility_buy_info(item)
+			var qty: int = int(buy_info["qty"])
+			var cost: float = float(buy_info["cost"])
+			if qty > 0 and bool(buy_info["affordable"]):
 				if not _debug_ignore_cost:
 					_tp -= cost
-				item["count"] += 1
-				if item["count"] == 1:
+				var was_zero := (int(item["count"]) == 0)
+				item["count"] = int(item["count"]) + qty
+				if was_zero:
 					_append_flavor(item["flavor"])
+				var fac_node: ShopItem = _facility_nodes.get(item_id, null) as ShopItem
+				_recompute_experiment_speed()
 				_refresh_ui()
+				if fac_node != null:
+					fac_node.play_purchase_feedback(Color(0.18, 0.96, 0.64, 1.0), false)
 			return
 
 
@@ -978,6 +1234,10 @@ func _on_research_requested(item_id: String) -> void:
 					_append_flavor(item["flavor"])
 					if _hovered_research_id == item_id:
 						_hovered_research_id = ""
+				var res_node: ShopItem = _research_nodes.get(item_id, null) as ShopItem
+				var will_hide: bool = (not is_rep) or (max_lv > 0 and int(item.get("count", 0)) >= max_lv)
+				if res_node != null:
+					res_node.play_purchase_feedback(Color(0.18, 0.96, 0.64, 1.0), will_hide)
 				_apply_research_effect(item)
 				_refresh_ui()
 				_update_shop_tooltip()
@@ -987,8 +1247,9 @@ func _on_research_requested(item_id: String) -> void:
 func _apply_research_effect(item: Dictionary) -> void:
 	var effect: String = str(item["effect"])
 	if effect == "accel":
-		_experiment_speed *= float(item["value"])
+		_base_experiment_speed *= float(item["value"])
 		_accel_level += 1
+		_recompute_experiment_speed()
 	elif effect == "click":
 		_click_power += int(item["value"])
 	elif effect == "facility_mult":
@@ -1003,6 +1264,13 @@ func _apply_research_effect(item: Dictionary) -> void:
 		_tp_boost_level += 1
 	elif effect == "tp_boost_p2":
 		_tp_boost_phase2_level += 1
+	elif effect == "tp_boost_p3":
+		_tp_boost_phase3_level += 1
+	elif effect == "facility_speed_bonus":
+		_facility_speed_bonus_level += 1
+		_recompute_experiment_speed()
+	elif effect == "bulk_buy":
+		_bulk_buy_unlocked = true
 	elif effect == "click_tps":
 		_click_tps_ratio += float(item["value"])
 	elif effect == "click_time":
@@ -1011,12 +1279,148 @@ func _apply_research_effect(item: Dictionary) -> void:
 		_click_time_base = maxf(_click_time_base, float(item["value"]))
 
 
+func _get_facility_unit_speed_mult(item: Dictionary) -> float:
+	if _facility_speed_bonus_level <= 0:
+		return 1.0
+	var min_phase: int = int(item.get("min_phase", 0))
+	var base_bonus := 0.004 if min_phase == 0 else (0.02 if min_phase == 1 else 0.04)
+	return 1.0 + base_bonus * float(_facility_speed_bonus_level)
+
+
+func _get_facility_speed_total(item: Dictionary) -> float:
+	return pow(_get_facility_unit_speed_mult(item), float(int(item["count"])))
+
+
+func _get_facility_speed_multiplier() -> float:
+	if _facility_speed_bonus_level <= 0:
+		return 1.0
+	var total := 1.0
+	for item in _facilities:
+		var count: int = int(item["count"])
+		if count > 0:
+			total *= _get_facility_speed_total(item)
+	return total
+
+
+func _recompute_experiment_speed() -> void:
+	_experiment_speed = _base_experiment_speed * _get_facility_speed_multiplier()
+
+
+func _get_phase_speed_cap() -> float:
+	var phase_idx := _get_current_phase_index()
+	if phase_idx >= 0 and phase_idx < EXPERIMENTS.size():
+		var exp_data: Dictionary = EXPERIMENTS[phase_idx]
+		var dur: float = float(exp_data.get("duration", _total_seconds))
+		var min_clear: float = float(exp_data.get("min_clear_seconds", 60.0))
+		if min_clear > 0.0:
+			return dur / min_clear
+	return INF
+
+
+func _get_effective_experiment_speed() -> float:
+	return minf(_experiment_speed, _get_phase_speed_cap())
+
+
+func _get_facility_cost_at(item: Dictionary, count_idx: int) -> float:
+	return floor(float(item["base_cost"]) * pow(float(item["cost_scale"]), float(count_idx)))
+
+
 func _get_facility_cost(item: Dictionary) -> float:
-	return floor(float(item["base_cost"]) * pow(item["cost_scale"], item["count"]))
+	return _get_facility_cost_at(item, int(item["count"]))
+
+
+func _get_facility_bulk_cost(item: Dictionary, qty: int) -> float:
+	if qty <= 0:
+		return 0.0
+	var base_count: int = int(item["count"])
+	var total := 0.0
+	for i in range(qty):
+		total += _get_facility_cost_at(item, base_count + i)
+	return total
+
+
+func _get_facility_max_affordable(item: Dictionary) -> Dictionary:
+	var base_count: int = int(item["count"])
+	var budget: float = _tp
+	var qty: int = 0
+	var total_cost: float = 0.0
+	while qty < 10000:
+		var next_cost := _get_facility_cost_at(item, base_count + qty)
+		if total_cost + next_cost > budget:
+			break
+		total_cost += next_cost
+		qty += 1
+	return {"qty": qty, "cost": total_cost}
+
+
+func _get_facility_buy_info(item: Dictionary) -> Dictionary:
+	if not _bulk_buy_unlocked or _buy_mode == 1:
+		var single_cost := _get_facility_cost(item)
+		return {
+			"qty": 1,
+			"cost": single_cost,
+			"affordable": _debug_ignore_cost or (_tp >= single_cost),
+			"cost_text": "%s TP" % _format_tp(single_cost),
+		}
+	if _buy_mode == -1:
+		if _debug_ignore_cost:
+			var dbg_cost := _get_facility_bulk_cost(item, 100)
+			return {
+				"qty": 100,
+				"cost": dbg_cost,
+				"affordable": true,
+				"cost_text": "%s TP (x100)" % _format_tp(dbg_cost),
+			}
+		var max_info := _get_facility_max_affordable(item)
+		var max_qty: int = int(max_info["qty"])
+		if max_qty <= 0:
+			var one_cost := _get_facility_cost(item)
+			return {
+				"qty": 0,
+				"cost": one_cost,
+				"affordable": false,
+				"cost_text": "%s TP" % _format_tp(one_cost),
+			}
+		var max_cost: float = float(max_info["cost"])
+		return {
+			"qty": max_qty,
+			"cost": max_cost,
+			"affordable": true,
+			"cost_text": "%s TP (x%d)" % [_format_tp(max_cost), max_qty],
+		}
+	var bulk_qty := _buy_mode
+	var bulk_cost := _get_facility_bulk_cost(item, bulk_qty)
+	return {
+		"qty": bulk_qty,
+		"cost": bulk_cost,
+		"affordable": _debug_ignore_cost or (_tp >= bulk_cost),
+		"cost_text": "%s TP (x%d)" % [_format_tp(bulk_cost), bulk_qty],
+	}
+
+
+func _set_buy_mode(mode: int) -> void:
+	_buy_mode = mode
+	_refresh_ui()
+
+
+func _update_bulk_buy_buttons() -> void:
+	_bulk_buy_bar.visible = _bulk_buy_unlocked
+	var btns: Array[Array] = [
+		[_buy_1_btn, 1],
+		[_buy_10_btn, 10],
+		[_buy_100_btn, 100],
+		[_buy_max_btn, -1],
+	]
+	for pair in btns:
+		var btn: Button = pair[0]
+		var mode: int = pair[1]
+		var is_active: bool = (_buy_mode == mode)
+		btn.add_theme_stylebox_override("normal", _bulk_style_active if is_active else _bulk_style_normal)
+		btn.add_theme_color_override("font_color", Color(1.0, 0.72, 0.36, 1.0) if is_active else Color(0.75, 0.80, 0.86, 1.0))
 
 
 func _get_tp_boost_multiplier() -> float:
-	var tp_boost_mult := 1.0 + 0.20 * float(_tp_boost_level) + 0.25 * float(_tp_boost_phase2_level)
+	var tp_boost_mult := 1.0 + 0.20 * float(_tp_boost_level) + 0.25 * float(_tp_boost_phase2_level) + 0.30 * float(_tp_boost_phase3_level)
 	var accel_tp_mult := pow(1.05, float(_accel_level))
 	return tp_boost_mult * accel_tp_mult
 
@@ -1081,8 +1485,9 @@ func _update_shop_tooltip() -> void:
 		var node: ShopItem = _facility_nodes.get(_hovered_facility_id, null)
 		var icon_tex: Texture2D = node.get_icon_texture() if node != null else null
 		var count: int = target_item["count"]
-		var cost := _get_facility_cost(target_item)
-		var affordable := _debug_ignore_cost or (_tp >= cost)
+		var buy_info := _get_facility_buy_info(target_item)
+		var affordable: bool = bool(buy_info["affordable"])
+		var cost_text: String = str(buy_info["cost_text"])
 		var display_name: String = target_item["name"] if count >= 1 else "???"
 		var boost_mult := _get_tp_boost_multiplier()
 		var unit_tps: float = target_item["tps"] * boost_mult
@@ -1090,14 +1495,25 @@ func _update_shop_tooltip() -> void:
 		var all_tps := _get_base_tps() * boost_mult
 		var share_pct := (total_tps / all_tps) * 100.0 if all_tps > 0.0 else 0.0
 
+		var unit_speed_text := ""
+		var total_speed_text := ""
+		if _facility_speed_bonus_level > 0:
+			var unit_spd := _get_facility_unit_speed_mult(target_item)
+			var total_spd := _get_facility_speed_total(target_item)
+			var min_phase: int = int(target_item.get("min_phase", 0))
+			unit_speed_text = ("x%.3f" % unit_spd) if min_phase == 0 else ("x%.2f" % unit_spd)
+			total_speed_text = "x%s" % (_format_float(total_spd, 2) if total_spd <= 1.0e10 else _format_double(total_spd))
+
 		_shop_tooltip.set_data(
 			icon_tex,
 			display_name,
 			"所持数: %s" % _format_int(count),
-			"%s TP" % _format_tp(cost),
+			"%s" % cost_text,
 			affordable,
 			"%s TP/s" % _format_float(unit_tps, 1),
-			"%s TP/s\n(%.1f%%)" % [_format_float(total_tps, 1), share_pct]
+			"%s TP/s\n(%.1f%%)" % [_format_float(total_tps, 1), share_pct],
+			unit_speed_text,
+			total_speed_text
 		)
 		_position_tooltip(true)
 	elif not _hovered_research_id.is_empty():
@@ -1167,11 +1583,12 @@ func _refresh_ui() -> void:
 	_update_remaining_time_labels(_remaining_seconds)
 	_speed_label.text = "進行速度 x%s" % _format_double(_experiment_speed)
 
+	_update_bulk_buy_buttons()
 	var phase_idx := _get_current_phase_index()
 	for i in range(_facilities.size()):
 		var item: Dictionary = _facilities[i]
 		var node: ShopItem = _facility_nodes[item["id"]]
-		var cost := _get_facility_cost(item)
+		var buy_info := _get_facility_buy_info(item)
 		var count: int = item["count"]
 		var min_phase: int = int(item.get("min_phase", 0))
 		var phase_first: bool = item.get("phase_first", false)
@@ -1179,9 +1596,9 @@ func _refresh_ui() -> void:
 		node.visible = unlocked
 		node.set_title_text(item["name"] if count >= 1 else "???")
 		node.update_state(
-			"%s TP" % _format_tp(cost),
+			str(buy_info["cost_text"]),
 			_format_int(count),
-			_debug_ignore_cost or (_tp >= cost)
+			bool(buy_info["affordable"])
 		)
 		_pitch_drop_3d.set_facility_count(item["id"], count)
 		_supernova_3d.set_facility_count(item["id"], count)
@@ -1190,6 +1607,8 @@ func _refresh_ui() -> void:
 
 	for item in _researches:
 		var node: ShopItem = _research_nodes[item["id"]]
+		if node.is_hiding_after_purchase():
+			continue
 		var is_rep: bool = item.get("repeatable", false)
 		var max_lv: int = int(item.get("max_level", -1))
 		var maxed := is_rep and max_lv > 0 and int(item.get("count", 0)) >= max_lv
@@ -1217,7 +1636,26 @@ func _update_remaining_time_labels(seconds: float) -> void:
 	var sec_ceiled: float = ceilf(maxf(0.0, seconds))
 	var years_f: float = floorf(sec_ceiled / 31536000.0)
 	if years_f > 1.0e10:
-		_remaining_value_label.text = "%s [font_size=31][color=#7d8590]Years[/color][/font_size] --- [font_size=31][color=#7d8590]days[/color][/font_size] --:--:--" % _format_double(years_f)
+		var exponent := int(floor(log(absf(years_f)) / log(10.0)))
+		var mantissa := years_f / pow(10.0, float(exponent))
+		if mantissa < 1.0:
+			mantissa *= 10.0
+			exponent -= 1
+		elif mantissa >= 9.999995:
+			mantissa /= 10.0
+			exponent += 1
+		var rand_days := randi_range(0, 364)
+		var rand_hours := randi_range(0, 23)
+		var rand_mins := randi_range(0, 59)
+		var rand_secs := randi_range(0, 59)
+		_remaining_value_label.text = "%.5fe%d [font_size=31][color=#7d8590]Years[/color][/font_size] %03d [font_size=31][color=#7d8590]days[/color][/font_size] %02d:%02d:%02d" % [
+			mantissa,
+			exponent,
+			rand_days,
+			rand_hours,
+			rand_mins,
+			rand_secs
+		]
 		return
 
 	var total_sec := int(sec_ceiled)
@@ -1295,6 +1733,19 @@ func _sync_lcd_vignette_param() -> void:
 func _init_ui_fade_styles() -> void:
 	_fade_bg_nodes.clear()
 	_empty_style = StyleBoxEmpty.new()
+	_btn_empty_styles.clear()
+	for btn_raw in [_click_button, _scale_mode_button, _debug_window_button]:
+		var btn: Button = btn_raw as Button
+		if btn == null:
+			continue
+		var sb := StyleBoxEmpty.new()
+		var orig: StyleBox = btn.get_theme_stylebox("normal")
+		if orig != null:
+			sb.content_margin_left = orig.content_margin_left
+			sb.content_margin_top = orig.content_margin_top
+			sb.content_margin_right = orig.content_margin_right
+			sb.content_margin_bottom = orig.content_margin_bottom
+		_btn_empty_styles[btn] = sb
 	for node in [_left_panel, _right_panel, _top_chrome_panel, _bottom_chrome_panel, _h_sep_top, _h_sep_bottom]:
 		if node != null:
 			_fade_bg_nodes.append(node)
@@ -1332,8 +1783,9 @@ func _apply_ui_bg_fade(fade_t: float) -> void:
 			if btn == null:
 				continue
 			if should_clear_btn:
+				var empty_sb: StyleBoxEmpty = _btn_empty_styles.get(btn, _empty_style)
 				for sb_name in ["normal", "hover", "disabled", "pressed"]:
-					btn.add_theme_stylebox_override(sb_name, _empty_style)
+					btn.add_theme_stylebox_override(sb_name, empty_sb)
 			else:
 				for sb_name in ["normal", "hover", "disabled", "pressed"]:
 					btn.remove_theme_stylebox_override(sb_name)

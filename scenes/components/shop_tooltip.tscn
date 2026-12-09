@@ -115,6 +115,27 @@ theme_override_font_sizes/font_size = 16
 text = "0.5 TP/s"
 horizontal_alignment = 2
 
+[node name="UnitSpeedRow" type="HBoxContainer" parent="VBox/StatsCol"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="UnitSpeedCaption" type="Label" parent="VBox/StatsCol/UnitSpeedRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.65, 0.69, 0.75, 1)
+theme_override_font_sizes/font_size = 16
+text = "進行速度"
+
+[node name="TooltipUnitSpeedValue" type="Label" parent="VBox/StatsCol/UnitSpeedRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_bold_font")
+theme_override_font_sizes/font_size = 16
+text = "x1.01"
+horizontal_alignment = 2
+
 [node name="TotalRow" type="HBoxContainer" parent="VBox/StatsCol"]
 layout_mode = 2
 mouse_filter = 2
@@ -133,6 +154,27 @@ theme_override_colors/font_color = Color(1.0, 0.52, 0.14, 1)
 theme_override_fonts/font = ExtResource("2_bold_font")
 theme_override_font_sizes/font_size = 16
 text = "0.0 TP/s"
+horizontal_alignment = 2
+
+[node name="TotalSpeedRow" type="HBoxContainer" parent="VBox/StatsCol"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TotalSpeedCaption" type="Label" parent="VBox/StatsCol/TotalSpeedRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.65, 0.69, 0.75, 1)
+theme_override_font_sizes/font_size = 16
+text = "進行速度合計"
+
+[node name="TooltipTotalSpeedValue" type="Label" parent="VBox/StatsCol/TotalSpeedRow"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font = ExtResource("2_bold_font")
+theme_override_font_sizes/font_size = 16
+text = "x1.00"
 horizontal_alignment = 2
 
 [node name="TooltipDesc" type="Label" parent="VBox"]

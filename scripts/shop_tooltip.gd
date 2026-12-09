@@ -13,7 +13,11 @@ const COLOR_PURCHASED := Color(0.58, 0.62, 0.68, 1.0)
 @onready var _price_label: Label = %TooltipPrice
 @onready var _stats_col: VBoxContainer = %StatsCol
 @onready var _unit_value_label: Label = %TooltipUnitValue
+@onready var _unit_speed_row: HBoxContainer = %UnitSpeedRow
+@onready var _unit_speed_value_label: Label = %TooltipUnitSpeedValue
 @onready var _total_value_label: Label = %TooltipTotalValue
+@onready var _total_speed_row: HBoxContainer = %TotalSpeedRow
+@onready var _total_speed_value_label: Label = %TooltipTotalSpeedValue
 @onready var _desc_label: Label = %TooltipDesc
 
 
@@ -24,13 +28,21 @@ func set_data(
 	p_price_text: String,
 	p_affordable: bool,
 	p_unit_text: String,
-	p_total_text: String
+	p_total_text: String,
+	p_unit_speed_text: String = "",
+	p_total_speed_text: String = ""
 ) -> void:
 	_set_header(p_icon, p_name, p_count_text, p_price_text, COLOR_AFFORDABLE if p_affordable else COLOR_UNAVAILABLE)
 	_stats_col.visible = true
 	_desc_label.visible = false
 	_unit_value_label.text = p_unit_text
 	_total_value_label.text = p_total_text
+	var show_speed := not p_unit_speed_text.is_empty()
+	_unit_speed_row.visible = show_speed
+	_total_speed_row.visible = show_speed
+	if show_speed:
+		_unit_speed_value_label.text = p_unit_speed_text
+		_total_speed_value_label.text = p_total_speed_text
 	reset_size()
 
 

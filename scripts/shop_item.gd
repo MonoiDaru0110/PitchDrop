@@ -14,6 +14,10 @@ var item_id: String = ""
 var _is_affordable: bool = false
 var _hover_amount: float = 0.0
 var _bg_alpha: float = 1.0
+var _purchase_flash: float = 0.0
+var _purchase_accent: Color = Color(0.18, 0.96, 0.64, 1.0)
+var _hiding_after_purchase: bool = false
+var _hide_tween: Tween
 
 @onready var _name_label: Label = %NameLabel
 @onready var _meta_label: Label = %MetaLabel
@@ -44,13 +48,53 @@ func set_bg_alpha(a: float) -> void:
 		queue_redraw()
 
 
+func play_purchase_feedback(p_accent: Color = Color(0.18, 0.96, 0.64, 1.0), p_hide_after: bool = false) -> void:
+	_purchase_accent = p_accent
+	_purchase_flash = 1.0
+	if p_hide_after:
+		_hiding_after_purchase = true
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		disabled = true
+		if _hide_tween != null and _hide_tween.is_running():
+			_hide_tween.kill()
+		modulate.a = 1.0
+		_hide_tween = create_tween()
+		_hide_tween.tween_interval(0.10)
+		_hide_tween.tween_property(self, "modulate:a", 0.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_hide_tween.tween_callback(func() -> void:
+			_hiding_after_purchase = false
+			visible = false
+			modulate.a = 1.0
+			mouse_filter = Control.MOUSE_FILTER_STOP
+		)
+	queue_redraw()
+
+
+func is_hiding_after_purchase() -> bool:
+	return _hiding_after_purchase
+
+
+func cancel_purchase_hide() -> void:
+	if _hide_tween != null and _hide_tween.is_running():
+		_hide_tween.kill()
+	_hiding_after_purchase = false
+	modulate.a = 1.0
+	mouse_filter = Control.MOUSE_FILTER_STOP
+
+
 func _process(delta: float) -> void:
+	var needs_redraw := false
 	var target := 1.0 if is_hovered() else 0.0
 	if absf(_hover_amount - target) > 0.005:
 		_hover_amount = lerpf(_hover_amount, target, minf(1.0, delta * 14.0))
-		queue_redraw()
+		needs_redraw = true
 	elif _hover_amount != target:
 		_hover_amount = target
+		needs_redraw = true
+	if _purchase_flash > 0.0:
+		_purchase_flash = maxf(0.0, _purchase_flash - delta * 3.2)
+		needs_redraw = true
+	if needs_redraw:
 		queue_redraw()
 
 
@@ -101,6 +145,13 @@ func _draw() -> void:
 
 	if _bg_alpha > 0.005:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.088, 0.100, 0.124, _bg_alpha))
+
+	if _purchase_flash > 0.005:
+		var flash_ease := _purchase_flash * _purchase_flash
+		draw_rect(Rect2(Vector2.ZERO, size), Color(_purchase_accent.r, _purchase_accent.g, _purchase_accent.b, flash_ease * 0.24))
+		draw_rect(Rect2(Vector2(1.0, 1.0), size - Vector2(2.0, 2.0)), Color(_purchase_accent.r, _purchase_accent.g, _purchase_accent.b, flash_ease * 0.90), false, 2.0)
+		var bar_w := w * (1.0 - _purchase_flash)
+		draw_rect(Rect2(Vector2(0.0, h - 2.0), Vector2(w - bar_w, 2.0)), Color(minf(1.0, _purchase_accent.r + 0.25), minf(1.0, _purchase_accent.g + 0.25), minf(1.0, _purchase_accent.b + 0.25), _purchase_flash * 0.95))
 
 	# 4-corner reticle brackets appearing on mouseover (matching PulseClickButton)
 	if _hover_amount > 0.02:
