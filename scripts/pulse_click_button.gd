@@ -18,6 +18,8 @@ var combo_multiplier: float = 1.0
 var combo_max_multiplier: float = 2.0
 var show_click_time: bool = false
 var click_time_seconds: float = 0.0
+var time_scale: float = 1.0
+var reverse_on_click: bool = false
 
 var _angle: float = -PI * 0.5
 var _minute_angle: float = -PI * 0.5
@@ -47,8 +49,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_angle += delta * 0.55
-	_minute_angle += delta * 0.045
+	var hand_step := delta * 0.55 * time_scale
+	_angle += hand_step
+	_minute_angle += hand_step / 12.0
 
 	if _pulse > 0.0:
 		_pulse = maxf(0.0, _pulse - delta * 2.8)
@@ -58,7 +61,7 @@ func _process(delta: float) -> void:
 	var target_hover := 1.0 if is_hovered() else 0.0
 	_hover_amount = lerpf(_hover_amount, target_hover, minf(1.0, delta * 12.0))
 
-	_wave_timer += delta
+	_wave_timer += delta * time_scale
 	if _wave_timer >= 0.033:
 		_wave_timer -= 0.033
 		for i in range(WAVE_SAMPLES - 1):
@@ -77,6 +80,14 @@ func _process(delta: float) -> void:
 			_floating_texts.remove_at(i)
 
 	queue_redraw()
+
+
+func get_click_global_rect() -> Rect2:
+	var base_r := _get_base_r()
+	var chron_center := _get_chron_center(base_r)
+	var br := base_r * 1.15
+	var local_rect := Rect2(chron_center - Vector2(br, br), Vector2(br * 2.0, br * 2.0))
+	return Rect2(global_position + local_rect.position, local_rect.size)
 
 
 func _has_point(point: Vector2) -> bool:
@@ -266,12 +277,18 @@ func _on_pressed() -> void:
 	_pulse = 1.0
 	_press_bounce = 1.0
 	_pending_spike = 1.0
-	_angle += TAU / 24.0
-	_minute_angle += TAU / 144.0
+	if reverse_on_click:
+		var reverse_step := TAU / 24.0
+		_angle -= reverse_step
+		_minute_angle -= reverse_step / 12.0
+	else:
+		var press_step := (TAU / 24.0) * time_scale
+		_angle += press_step
+		_minute_angle += press_step / 12.0
 
 	if _audio_player != null:
 		_audio_player.play()
-	if show_click_time:
+	if show_click_time and time_scale > 0.001:
 		var spawn_pos := get_local_mouse_position() + Vector2(-28.0, -18.0)
 		_floating_texts.append({
 			"pos": spawn_pos,
@@ -297,7 +314,7 @@ func _format_highest_time_unit(sec: float) -> String:
 
 func _setup_tick_audio() -> void:
 	_audio_player = AudioStreamPlayer.new()
-	_audio_player.volume_db = -18.0
+	_audio_player.volume_db = -7.0
 	_tick_stream = _generate_watch_tick(1350.0, 620.0, 240.0, 101)
 	_audio_player.stream = _tick_stream
 	add_child(_audio_player)

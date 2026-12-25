@@ -1,50 +1,38 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=20 format=3 uid="uid://dvftcif32ugfy"]
 
-[ext_resource type="Theme" path="res://resources/minimal_theme.tres" id="1_theme"]
-[ext_resource type="Script" path="res://scripts/main.gd" id="2_main"]
+[ext_resource type="Theme" uid="uid://cpsji6w5xndtv" path="res://resources/minimal_theme.tres" id="1_theme"]
+[ext_resource type="Script" uid="uid://b4vwsemnknyqv" path="res://scripts/main.gd" id="2_main"]
 [ext_resource type="PackedScene" path="res://scenes/pitch_drop_3d.tscn" id="3_pitch_3d"]
 [ext_resource type="PackedScene" path="res://scenes/components/pulse_click_button.tscn" id="4_pulse_btn"]
-[ext_resource type="Shader" path="res://assets/shaders/lcd_dot_overlay.gdshader" id="5_lcd_shader"]
+[ext_resource type="Shader" uid="uid://dd6u5dsgd5b1y" path="res://assets/shaders/lcd_dot_overlay.gdshader" id="5_lcd_shader"]
 [ext_resource type="FontVariation" path="res://resources/bold_dot_font.tres" id="6_bold_font"]
 [ext_resource type="PackedScene" path="res://scenes/components/shop_tooltip.tscn" id="7_tooltip"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_lcd"]
 shader = ExtResource("5_lcd_shader")
 shader_parameter/dot_size = 3.0
-shader_parameter/grid_strength = 0.10
+shader_parameter/grid_strength = 0.1
 shader_parameter/subpixel_tint = 0.04
-shader_parameter/chromatic_aberration = 0.0010
+shader_parameter/chromatic_aberration = 0.001
 shader_parameter/vignette_strength = 0.45
 shader_parameter/dither_strength = 0.024
 shader_parameter/color_levels = 40.0
 shader_parameter/contrast = 1.12
+shader_parameter/prism_collapse = 0.0
+shader_parameter/ui_hidden_vignette = 0.0
+shader_parameter/motion_blur = 0.0
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_center"]
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_chrome_bg"]
-bg_color = Color(0.0627451, 0.0705882, 0.0901961, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_top_chrome"]
-content_margin_left = 16.0
-content_margin_top = 18.0
-content_margin_right = 16.0
-content_margin_bottom = 36.0
-bg_color = Color(0.0627451, 0.0705882, 0.0901961, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_debug_win"]
-content_margin_left = 16.0
-content_margin_top = 14.0
-content_margin_right = 16.0
-content_margin_bottom = 16.0
-bg_color = Color(0.055, 0.065, 0.085, 0.98)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(1.0, 0.52, 0.14, 0.85)
-shadow_color = Color(0, 0, 0, 0.45)
-shadow_size = 8
-shadow_offset = Vector2(3, 3)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bulk_active"]
+content_margin_left = 8.0
+content_margin_top = 3.0
+content_margin_right = 8.0
+content_margin_bottom = 3.0
+bg_color = Color(0.12, 0.14, 0.18, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.52, 0.14, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bulk_normal"]
 content_margin_left = 8.0
@@ -58,17 +46,84 @@ border_width_right = 1
 border_width_bottom = 1
 border_color = Color(0.17, 0.195, 0.24, 1)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bulk_active"]
-content_margin_left = 8.0
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_center"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_top_chrome"]
+content_margin_left = 16.0
+content_margin_top = 18.0
+content_margin_right = 16.0
+content_margin_bottom = 36.0
+bg_color = Color(0.0627451, 0.0705882, 0.0901961, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_chrome_bg"]
+bg_color = Color(0.0627451, 0.0705882, 0.0901961, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_flavor_box"]
+content_margin_left = 3.0
 content_margin_top = 3.0
-content_margin_right = 8.0
+content_margin_right = 3.0
 content_margin_bottom = 3.0
-bg_color = Color(0.12, 0.14, 0.18, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(1.0, 0.52, 0.14, 1)
+bg_color = Color(0.058, 0.066, 0.086, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.24, 0.28, 0.35, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_new_log_btn_hover"]
+content_margin_left = 14.0
+content_margin_top = 5.0
+content_margin_right = 14.0
+content_margin_bottom = 5.0
+bg_color = Color(0.075, 0.105, 0.13, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.35, 1, 0.75, 1)
+shadow_color = Color(0, 0, 0, 0.85)
+shadow_size = 6
+shadow_offset = Vector2(2, 2)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_new_log_btn"]
+content_margin_left = 14.0
+content_margin_top = 5.0
+content_margin_right = 14.0
+content_margin_bottom = 5.0
+bg_color = Color(0.045, 0.055, 0.075, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.18, 0.9, 0.6, 1)
+shadow_color = Color(0, 0, 0, 0.85)
+shadow_size = 6
+shadow_offset = Vector2(2, 2)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dialogue_bar_bg"]
+bg_color = Color(0.058, 0.066, 0.086, 1)
+border_width_left = 3
+border_width_right = 3
+border_width_bottom = 2
+border_color = Color(0.24, 0.28, 0.35, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dialogue_bar_fill"]
+bg_color = Color(0.58, 0.63, 0.7, 1)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_debug_win"]
+content_margin_left = 16.0
+content_margin_top = 14.0
+content_margin_right = 16.0
+content_margin_bottom = 16.0
+bg_color = Color(0.055, 0.065, 0.085, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.52, 0.14, 0.85)
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 8
+shadow_offset = Vector2(3, 3)
 
 [node name="Main" type="Control"]
 layout_mode = 3
@@ -114,7 +169,7 @@ stretch_shrink = 3
 [node name="PitchDropViewport" type="SubViewport" parent="PitchDropFrame/PitchDropViewportContainer"]
 unique_name_in_owner = true
 handle_input_locally = false
-size = Vector2i(2, 2)
+size = Vector2i(640, 360)
 render_target_update_mode = 4
 
 [node name="PitchDrop3D" parent="PitchDropFrame/PitchDropViewportContainer/PitchDropViewport" instance=ExtResource("3_pitch_3d")]
@@ -122,6 +177,7 @@ unique_name_in_owner = true
 
 [node name="LcdDotOverlay" type="ColorRect" parent="PitchDropFrame"]
 unique_name_in_owner = true
+material = SubResource("ShaderMaterial_lcd")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -129,7 +185,6 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-material = SubResource("ShaderMaterial_lcd")
 
 [node name="RootMargin" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -169,7 +224,7 @@ text = "TIME POINTS"
 [node name="TpValueLabel" type="Label" parent="RootMargin/Columns/LeftPanel/LeftVBox/CurrencySection"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(1.0, 0.52, 0.14, 1)
+theme_override_colors/font_color = Color(1, 0.52, 0.14, 1)
 theme_override_fonts/font = ExtResource("6_bold_font")
 theme_override_font_sizes/font_size = 42
 text = "0 TP"
@@ -190,7 +245,7 @@ text = "0.0 TP/s"
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(0.08, 0.90, 0.58, 1)
+theme_override_colors/font_color = Color(0.08, 0.9, 0.58, 1)
 theme_override_fonts/font = ExtResource("6_bold_font")
 theme_override_font_sizes/font_size = 16
 text = "x1.0"
@@ -218,7 +273,6 @@ theme_override_constants/separation = 0
 [node name="FacilityHeader" type="Label" parent="RootMargin/Columns/LeftPanel/LeftVBox/FacilityHeaderRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.545098, 0.580392, 0.619608, 1)
 theme_override_font_sizes/font_size = 15
 text = "生産施設"
@@ -235,9 +289,9 @@ unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 13
-theme_override_styles/normal = SubResource("StyleBoxFlat_bulk_active")
 theme_override_styles/hover = SubResource("StyleBoxFlat_bulk_active")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_bulk_active")
+theme_override_styles/normal = SubResource("StyleBoxFlat_bulk_active")
 text = "x1"
 
 [node name="Buy10Btn" type="Button" parent="RootMargin/Columns/LeftPanel/LeftVBox/FacilityHeaderRow/BulkBuyBar"]
@@ -245,9 +299,9 @@ unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 13
-theme_override_styles/normal = SubResource("StyleBoxFlat_bulk_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_bulk_active")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_bulk_active")
+theme_override_styles/normal = SubResource("StyleBoxFlat_bulk_normal")
 text = "x10"
 
 [node name="Buy100Btn" type="Button" parent="RootMargin/Columns/LeftPanel/LeftVBox/FacilityHeaderRow/BulkBuyBar"]
@@ -255,9 +309,9 @@ unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 13
-theme_override_styles/normal = SubResource("StyleBoxFlat_bulk_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_bulk_active")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_bulk_active")
+theme_override_styles/normal = SubResource("StyleBoxFlat_bulk_normal")
 text = "x100"
 
 [node name="BuyMaxBtn" type="Button" parent="RootMargin/Columns/LeftPanel/LeftVBox/FacilityHeaderRow/BulkBuyBar"]
@@ -265,9 +319,9 @@ unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 13
-theme_override_styles/normal = SubResource("StyleBoxFlat_bulk_normal")
 theme_override_styles/hover = SubResource("StyleBoxFlat_bulk_active")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_bulk_active")
+theme_override_styles/normal = SubResource("StyleBoxFlat_bulk_normal")
 text = "最大"
 
 [node name="FacilityScroll" type="ScrollContainer" parent="RootMargin/Columns/LeftPanel/LeftVBox"]
@@ -305,7 +359,7 @@ theme_override_constants/separation = 6
 
 [node name="GoalCaption" type="Label" parent="RootMargin/Columns/CenterPanel/CenterVBox/TopChromePanel/GoalHeader"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1.0, 0.52, 0.14, 1)
+theme_override_colors/font_color = Color(1, 0.52, 0.14, 1)
 theme_override_font_sizes/font_size = 15
 text = "EXPERIMENT"
 horizontal_alignment = 1
@@ -314,7 +368,7 @@ horizontal_alignment = 1
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 27
-text = "目標：太陽の超新星爆発を待つ"
+text = "目標：ーー"
 horizontal_alignment = 1
 
 [node name="HSeparatorTop" type="HSeparator" parent="RootMargin/Columns/CenterPanel/CenterVBox"]
@@ -353,18 +407,16 @@ theme_override_constants/separation = 4
 layout_mode = 2
 theme_override_font_sizes/font_size = 44
 text = "実験完了まで："
-horizontal_alignment = 0
 
 [node name="RemainingValueLabel" type="RichTextLabel" parent="RootMargin/Columns/CenterPanel/CenterVBox/BottomChromePanel/TimerFooter/TimeReadoutBox"]
 unique_name_in_owner = true
-clip_contents = true
 custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 mouse_filter = 2
 theme_override_fonts/normal_font = ExtResource("6_bold_font")
 theme_override_font_sizes/normal_font_size = 38
 bbcode_enabled = true
-text = "100 [font_size=31][color=#7d8590]Years[/color][/font_size] 000 [font_size=31][color=#7d8590]days[/color][/font_size] 00:00:00"
+text = "-- [font_size=31][color=#7d8590]Years[/color][/font_size] -- [font_size=31][color=#7d8590]days[/color][/font_size] --:--:--"
 fit_content = true
 scroll_active = false
 autowrap_mode = 0
@@ -376,12 +428,10 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 4
-theme_override_colors/font_color = Color(1.0, 0.52, 0.14, 1)
+theme_override_colors/font_color = Color(1, 0.52, 0.14, 1)
 theme_override_fonts/font = ExtResource("6_bold_font")
 theme_override_font_sizes/font_size = 22
 text = "進行速度 x1"
-horizontal_alignment = 0
 clip_text = true
 text_overrun_behavior = 3
 
@@ -414,7 +464,6 @@ layout_mode = 2
 [node name="FlavorHeader" type="Label" parent="RootMargin/Columns/RightPanel/RightVBox/FlavorHeaderRow"]
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.545098, 0.580392, 0.619608, 1)
 theme_override_font_sizes/font_size = 15
 text = "観測記録"
@@ -427,17 +476,90 @@ focus_mode = 0
 theme_override_font_sizes/font_size = 14
 text = "DEBUG"
 
-[node name="FlavorBox" type="PanelContainer" parent="RootMargin/Columns/RightPanel/RightVBox"]
+[node name="FlavorContainer" type="VBoxContainer" parent="RootMargin/Columns/RightPanel/RightVBox"]
 layout_mode = 2
 size_flags_vertical = 3
 size_flags_stretch_ratio = 0.42
+theme_override_constants/separation = 0
 
-[node name="FlavorLabel" type="RichTextLabel" parent="RootMargin/Columns/RightPanel/RightVBox/FlavorBox"]
+[node name="FlavorBox" type="PanelContainer" parent="RootMargin/Columns/RightPanel/RightVBox/FlavorContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/default_color = Color(0.756863, 0.788235, 0.831373, 1)
-theme_override_font_sizes/normal_font_size = 19
-scroll_following = true
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_flavor_box")
+
+[node name="FlavorBoxInner" type="Control" parent="RootMargin/Columns/RightPanel/RightVBox/FlavorContainer/FlavorBox"]
+layout_mode = 2
+
+[node name="FlavorScroll" type="ScrollContainer" parent="RootMargin/Columns/RightPanel/RightVBox/FlavorContainer/FlavorBox/FlavorBoxInner"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 0
+
+[node name="FlavorListMargin" type="MarginContainer" parent="RootMargin/Columns/RightPanel/RightVBox/FlavorContainer/FlavorBox/FlavorBoxInner/FlavorScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 12
+
+[node name="FlavorList" type="VBoxContainer" parent="RootMargin/Columns/RightPanel/RightVBox/FlavorContainer/FlavorBox/FlavorBoxInner/FlavorScroll/FlavorListMargin"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="FlavorNewLogBtn" type="Button" parent="RootMargin/Columns/RightPanel/RightVBox/FlavorContainer/FlavorBox/FlavorBoxInner"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -70.0
+offset_top = -40.0
+offset_right = 70.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 0
+focus_mode = 0
+theme_override_colors/font_hover_color = Color(0.75, 1, 0.88, 1)
+theme_override_colors/font_color = Color(0.32, 0.96, 0.7, 1)
+theme_override_colors/font_pressed_color = Color(0.75, 1, 0.88, 1)
+theme_override_fonts/font = ExtResource("6_bold_font")
+theme_override_font_sizes/font_size = 16
+theme_override_styles/hover = SubResource("StyleBoxFlat_new_log_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_new_log_btn_hover")
+theme_override_styles/normal = SubResource("StyleBoxFlat_new_log_btn")
+text = "▼ 新着ログ"
+
+[node name="DialogueTimerBar" type="ProgressBar" parent="RootMargin/Columns/RightPanel/RightVBox/FlavorContainer/FlavorBox/FlavorBoxInner"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -3.0
+offset_top = 3.0
+offset_right = 3.0
+offset_bottom = 9.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_dialogue_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_dialogue_bar_fill")
+max_value = 1.0
+show_percentage = false
 
 [node name="HSeparator" type="HSeparator" parent="RootMargin/Columns/RightPanel/RightVBox"]
 layout_mode = 2
@@ -477,7 +599,7 @@ anchor_right = 1.0
 offset_left = -410.0
 offset_top = 66.0
 offset_right = -24.0
-offset_bottom = 356.0
+offset_bottom = 408.0
 grow_horizontal = 0
 theme_override_styles/panel = SubResource("StyleBoxFlat_debug_win")
 
@@ -554,3 +676,10 @@ layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 15
 text = "適用"
+
+[node name="DebugDialogueTestBtn" type="Button" parent="DebugWindow/DebugVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "セリフテスト出力"

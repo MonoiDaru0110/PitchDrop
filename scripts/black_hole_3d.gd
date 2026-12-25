@@ -48,6 +48,12 @@ var _tri_phases: PackedFloat32Array = PackedFloat32Array()
 var _tri_speeds: PackedFloat32Array = PackedFloat32Array()
 var _tri_scales: PackedFloat32Array = PackedFloat32Array()
 
+var _facility_counts: Dictionary = {}
+var _penrose_nodes: MultiMeshInstance3D
+var _penrose_drops: MultiMeshInstance3D
+var _penrose_anchors: Array[Vector3] = []
+var _penrose_drop_phases: PackedFloat32Array = PackedFloat32Array()
+
 @onready var _camera: Camera3D = %Camera3D
 @onready var _bh_quad: MeshInstance3D = %BlackHoleQuad
 @onready var _bh_glow_quad: MeshInstance3D = %BlackHoleGlowQuad
@@ -70,7 +76,12 @@ func _ready() -> void:
 	_populate_starfield()
 	_init_hawking_stream()
 	_init_prism_triangles()
+	_init_penrose_emitters()
 	_update_visuals()
+
+
+func set_facility_count(facility_id: String, count: int) -> void:
+	_facility_counts[facility_id] = count
 
 
 func make_camera_current() -> void:
@@ -79,6 +90,14 @@ func make_camera_current() -> void:
 	var env_node := get_node_or_null("WorldEnvironment") as WorldEnvironment
 	if env_node != null and get_viewport() != null and get_viewport().world_3d != null:
 		get_viewport().world_3d.environment = env_node.environment
+
+
+func get_camera_global_transform() -> Transform3D:
+	return _camera.global_transform if _camera != null else Transform3D.IDENTITY
+
+
+func get_camera_fov() -> float:
+	return _camera.fov if _camera != null else 61.9
 	set_roar_active(true)
 
 
@@ -381,6 +400,7 @@ func _process(delta: float) -> void:
 
 	_update_hawking_stream(delta, eff_spin)
 	_update_prism_triangles(delta)
+	_update_penrose_emitters(delta)
 
 
 func _populate_starfield() -> void:
@@ -673,3 +693,97 @@ func _update_prism_lines(positions: Array[Vector3], alphas: PackedFloat32Array) 
 	if has_lines:
 		_prism_line_mesh.surface_end()
 	_prism_lines.visible = has_lines
+
+
+func _init_penrose_emitters() -> void:
+	var max_emitters := 8
+	var drops_per_emitter := 8
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 202612
+
+	_penrose_anchors.clear()
+	for i in range(max_emitters):
+		var angle := (TAU / float(max_emitters)) * float(i) + rng.randf_range(-0.18, 0.18)
+		var rad := rng.randf_range(1.65, 2.25)
+		var z_off := rng.randf_range(0.55, 0.95)
+		_penrose_anchors.append(Vector3(cos(angle) * rad, sin(angle) * rad * 0.62, z_off))
+
+	_penrose_nodes = MultiMeshInstance3D.new()
+	var node_mat := StandardMaterial3D.new()
+	node_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	node_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	node_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	node_mat.vertex_color_use_as_albedo = true
+	_penrose_nodes.material_override = node_mat
+
+	var node_mm := MultiMesh.new()
+	node_mm.transform_format = MultiMesh.TRANSFORM_3D
+	node_mm.use_colors = true
+	var node_mesh := BoxMesh.new()
+	node_mesh.size = Vector3(0.055, 0.055, 0.055)
+	node_mm.mesh = node_mesh
+	node_mm.instance_count = max_emitters
+	node_mm.visible_instance_count = 0
+	_penrose_nodes.multimesh = node_mm
+	add_child(_penrose_nodes)
+
+	_penrose_drops = MultiMeshInstance3D.new()
+	_penrose_drops.material_override = node_mat
+
+	var drop_mm := MultiMesh.new()
+	drop_mm.transform_format = MultiMesh.TRANSFORM_3D
+	drop_mm.use_colors = true
+	var drop_mesh := BoxMesh.new()
+	drop_mesh.size = Vector3(0.028, 0.028, 0.028)
+	drop_mm.mesh = drop_mesh
+	var total_drops := max_emitters * drops_per_emitter
+	drop_mm.instance_count = total_drops
+	drop_mm.visible_instance_count = 0
+	_penrose_drops.multimesh = drop_mm
+	add_child(_penrose_drops)
+
+	_penrose_drop_phases.resize(total_drops)
+	for i in range(total_drops):
+		_penrose_drop_phases[i] = float(i % drops_per_emitter) / float(drops_per_emitter)
+
+
+func _update_penrose_emitters(delta: float) -> void:
+	if _penrose_nodes == null or _penrose_drops == null:
+		return
+	var penrose_count: int = int(_facility_counts.get("penrose_gen", 0))
+	var fade := 1.0 - smoothstep(0.88, 0.99, experiment_progress)
+	var active_emitters := mini(_penrose_anchors.size(), penrose_count) if (penrose_count > 0 and fade > 0.01) else 0
+	_penrose_nodes.visible = active_emitters > 0
+	_penrose_drops.visible = active_emitters > 0
+	if active_emitters <= 0:
+		return
+
+	var node_mm := _penrose_nodes.multimesh
+	var drop_mm := _penrose_drops.multimesh
+	node_mm.visible_instance_count = active_emitters
+	var drops_per_emitter := 8
+	drop_mm.visible_instance_count = active_emitters * drops_per_emitter
+
+	var core_scale := lerpf(1.0, 0.16, clampf(experiment_progress / 0.90, 0.0, 1.0))
+	for e in range(active_emitters):
+		var anchor := _penrose_anchors[e]
+		var bob := Vector3(sin(_time * 0.9 + float(e) * 1.7) * 0.04, cos(_time * 1.1 + float(e) * 2.3) * 0.04, 0.0)
+		var emitter_pos := anchor + bob
+		var pulse := 0.85 + 0.25 * sin(_time * 2.6 + float(e) * 1.3)
+		node_mm.set_instance_transform(e, Transform3D(Basis.from_scale(Vector3.ONE * pulse), emitter_pos))
+		node_mm.set_instance_color(e, Color(0.65, 0.88, 1.0, 0.85 * fade))
+
+		var tangent := Vector3(-emitter_pos.y, emitter_pos.x, 0.0).normalized()
+		for d in range(drops_per_emitter):
+			var idx := e * drops_per_emitter + d
+			var ph := fposmod(_penrose_drop_phases[idx] + delta * 0.42, 1.0)
+			_penrose_drop_phases[idx] = ph
+			var ease_in := ph * ph
+			var target := tangent * (0.38 * core_scale) + Vector3(0.0, 0.0, 0.12)
+			var pos := emitter_pos.lerp(target, ease_in) + tangent * sin(ph * PI) * 0.22
+			var s := lerpf(1.0, 0.35, ph) * fade
+			var col := Color(0.55, 0.86, 1.0, sin(ph * PI) * 0.9 * fade)
+			if ph > 0.68:
+				col = Color(1.0, 0.78, 0.38, sin(ph * PI) * fade)
+			drop_mm.set_instance_transform(idx, Transform3D(Basis.from_scale(Vector3.ONE * s), pos))
+			drop_mm.set_instance_color(idx, col)

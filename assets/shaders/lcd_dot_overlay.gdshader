@@ -11,6 +11,7 @@ uniform float color_levels : hint_range(8.0, 64.0) = 40.0;
 uniform float contrast : hint_range(0.8, 1.6) = 1.12;
 uniform float prism_collapse : hint_range(0.0, 1.0) = 0.0;
 uniform float ui_hidden_vignette : hint_range(0.0, 1.0) = 0.0;
+uniform float motion_blur : hint_range(0.0, 1.0) = 0.0;
 
 float bayer4x4(vec2 p) {
 	int x = int(mod(p.x, 4.0));
@@ -49,6 +50,15 @@ void fragment() {
 	float g = texture(screen_tex, base_uv).g;
 	float b = texture(screen_tex, clamp(base_uv - ca_offset, vec2(0.001), vec2(0.999))).b;
 	vec3 col = vec3(r, g, b);
+	if (motion_blur > 0.005) {
+		vec2 blur_vec = (vec2(0.0, 0.024) + offset_dir * 0.016) * motion_blur;
+		vec3 blur_acc = col;
+		blur_acc += texture(screen_tex, clamp(base_uv - blur_vec * 0.35, vec2(0.001), vec2(0.999))).rgb;
+		blur_acc += texture(screen_tex, clamp(base_uv - blur_vec * 0.70, vec2(0.001), vec2(0.999))).rgb;
+		blur_acc += texture(screen_tex, clamp(base_uv + blur_vec * 0.35, vec2(0.001), vec2(0.999))).rgb;
+		blur_acc += texture(screen_tex, clamp(base_uv + blur_vec * 0.70, vec2(0.001), vec2(0.999))).rgb;
+		col = mix(col, blur_acc * 0.2, clamp(motion_blur * 0.85, 0.0, 0.85));
+	}
 
 	// Gritty contrast & distinct yellowish/dingy midtone grade (purifies completely at heat-death)
 	col = clamp((col - 0.5) * contrast + 0.5, 0.0, 1.0);
