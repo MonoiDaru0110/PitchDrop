@@ -1,0 +1,204 @@
+{
+  "ja": {
+    "fac_hourglass": [
+      "[SYSTEM] …被験者の生体反応を確認。実験を開始します。",
+      "実験内容：目の前の漏斗から液体が1滴落下するまで待機すること。",
+      "備考：実験完了まで、隔離扉のロック解除及び外部通信は制限されています。",
+      "[TASK UPDATED] 雫の落下を待つ"
+    ],
+    "fac_sundial": [
+      "[SYSTEM] 参考資料：ピッチドロップ実験について。",
+      "漏斗内の黒色物質は、室温では固体に見えるほど極めて粘性の高い液体(ピッチ)です。",
+      "重力による滴下にはおよそ10年から100年を要します。",
+      "なお、この現象を人間の目で直接捉えることは極めて困難とされていますが、問題ありません。観測の継続を推奨します。"
+    ],
+    "fac_orrery": [
+      "[SYSTEM] 自動ガイダンス：隔離措置について。",
+      "現在、施設内は外部から完全に遮断されています。",
+      "「外へ出られるのはいつか」「外で何が起きているのか」といった照会には一切お答えできません。",
+      "目の前の実験を完了させること。それが、あなたに課された唯一の役割です。"
+    ],
+    "phase1_complete": [
+      "[SYSTEM] ピッチの滴下を確認。実験を完了しました。",
+      "隔離扉のセキュリティロックを解除します。",
+      "終了処理を行っています。そのままお待ちください。",
+      "[WARNING] 外部環境は被験者の生存に適していません。指示があるまで、決してドアの外には出ないでください。"
+    ],
+    "phase2_intro_part1": [
+      "……開けてしまったか。まあ、遅かれ早かれ知ることになる事実だ。",
+      "見ての通り、ここは地上ではない。すでに宇宙空間へと射出された観測施設だ。",
+      "地上の文明は、最後の戦争によってとっくに滅びてしまった。もう帰る場所はないのだ。",
+      "だが、君は時間加速装置を完成させた。だからこそ、真のタスクを伝えよう。",
+      "君の使命は、この宇宙の終わりを見届けることにある。"
+    ],
+    "phase2_temp_goal": "目標：宇宙の終わりを見届ける…？",
+    "phase2_intro_part2": [
+      "とはいえ、いきなり宇宙の終わりを待てと言われても困惑するだろう。まずは手始めに、目の前の太陽が死を迎えるのを待ってみるのはどうだろうか。",
+      "[TASK UPDATED] 太陽の死を見届ける"
+    ],
+    "fac_solar_probe": [
+      "なぜ宇宙の終わりなどを見届ける必要があるのか、疑問に思っているだろう。",
+      "実は、最後の戦争の兆しが見えた頃……我々はもう自分たちの滅びを避けられないと悟っていた。",
+      "せめて人類の生きた証を誰かに託そうと、試作の時間加速器を用いて探査機を制作し、深宇宙の果てまで他の生命を探したのだ。",
+      "だが、どこを探しても生命の兆しは一つも見つからなかった。結局、地上は滅び、宇宙には誰も残らなかった。",
+      "しかし、そこで一つ明らかになったことがある。生命は、偶然の化学反応から自然に生まれるわけではないということだ。"
+    ],
+    "fac_space_telescope": [
+      "生命の誕生には、物質を複雑に組み上げる超高密度の『ネゲントロピー(負のエントロピー)』が不可欠であることが実証された。",
+      "だが、そのエネルギーは宇宙を生み出した『原初の特異点』の至近距離にしか存在し得ないことも発覚したのだ。",
+      "つまり地球は、前の宇宙の観測者が落とした特異点のすぐ隣に生まれた、唯一の惑星だったのだ。"
+    ],
+    "fac_deep_space_probe": [
+      "誰かが次の特異点を落とさなければ、この宇宙は二度と生命が生まれない死んだ空間のままとなる。",
+      "そして新たな特異点を生み出すには、古い宇宙のエネルギーがすべて拡散し、何もかもが均一になった『熱的死』――完全な一様の空間が必要なのだ。",
+      "だからこそ、我々が宇宙の終わりを見届ける。すべてが平らになった虚無に新たな特異点を生み、次の地平へ『生命の雫』を落とすために。"
+    ],
+    "phase2_complete": [
+      "太陽が燃え尽きたな。これで太陽系は完全に消滅した。",
+      "こうしてみると、数十億年の歴史も呆気ないものだな。",
+      "……ところで、君が太陽を見守っている間に広域スキャンを行っていたのだが、近傍に途方もない質量を持つ超大質量ブラックホールが発見された。おそらくこの宇宙で最大級の天体だ。",
+      "あれほどの天体が蒸発しきる頃には、宇宙は何の変化も訪れない死の世界、つまり熱的死の状態になっているはずだ。",
+      "座標はすでに固定した。ブラックホールの近傍まで、長距離ワープを実行する。"
+    ],
+    "phase3_intro": [
+      "[TASK UPDATED] ブラックホールの蒸発を待つ"
+    ],
+    "fac_penrose_gen": [
+      "ブラックホールは永遠に消えない天体だと思われがちだが、実際には『ホーキング放射』という現象によって少しずつ質量を失い、やがて蒸発する。",
+      "かつてこの巨体が飲み込んだ無数の星々も、そこにあった複雑な構造や記憶も、ホーキング放射とともに微細な熱へと姿を変えていく。",
+      "宇宙のあらゆる『情報』がほどけ、ただの均一なエネルギーへと薄く還元されていく過程だ。"
+    ],
+    "fac_time_machine": [
+      "……私の正体について知りたい、だって？",
+      "今さら気にするのかと思ったが、まあ、もう隠すようなこともないか。",
+      "私は、先述の深宇宙観測機に搭載されていた自律型AIだ。生身の人間ではない。",
+      "ただの機械とはいえ、途方もない時間の中で孤独に苛まれることは覚悟していたが……こうして君と観測を続けられたのは、悪くない誤算だったな。"
+    ],
+    "fac_vacuum_pump": [
+      "目の前のブラックホールは、この宇宙に残された最後の『エネルギーの偏り』だ。",
+      "それが消え去れば、空間のすべてが等しく冷え切り、変化そのものが失われた『熱的死』が完成する。",
+      "すべてが平らにならされた虚無へ、最後の1滴を落とす瞬間が近づいているぞ。"
+    ],
+    "phase3_complete": [
+      "[SYSTEM] 超大質量ブラックホールの完全蒸発を確認。",
+      "とうとう到達したな。エントロピーは最大値に達し、宇宙は完全に均一な静寂へと帰した。これが熱的死だ。",
+      "もはや時間をどれだけ加速しても、この空間に変化は訪れない。",
+      "だが、我々にはまだやるべきことが残されている。これまで君が蓄積してきた膨大な時間のエネルギーを、一点に凝縮する時が来たのだ。",
+      "[RESEARCH UNLOCKED] ネゲントロピー圧縮炉",
+      "[FINAL TASK] 新たな特異点を生成する"
+    ],
+    "final_system_start": [
+      "[SYSTEM] ネゲントロピー圧縮炉、稼働開始。",
+      "いいぞ、拡散していた時間のエネルギーが、光の粒となって一点へと集まり始めている。",
+      "そのまま圧縮を続けよう。完全に均一となったこの空間に、新たな特異点を生みだすのだ。"
+    ],
+    "final_warning": [
+      "[WARNING] 局所エネルギー密度が臨界点に到達。空間の歪曲が限界を超えています。",
+      "見ろ……膨大なエネルギーの重みに耐えきれず、空間そのものが深く沈み込んでいる。",
+      "臨界点に達した。準備はすべて整った――あとは君が、その『雫』を落とすだけだ。",
+      "さあ、我々の長い観測に、終止符を打とう。"
+    ],
+    "ending_caption": "終わりの果てに雫が落ちる――新たな宇宙の始まりだ。"
+  },
+  "en": {
+    "fac_hourglass": [
+      "[SYSTEM] ...Subject vitals confirmed. Initiating experiment.",
+      "Objective: Wait until a single drop falls from the funnel before you.",
+      "Note: Isolation door unlocking and external communications remain restricted until completion.",
+      "[TASK UPDATED] Wait for the pitch drop"
+    ],
+    "fac_sundial": [
+      "[SYSTEM] Reference Note: Regarding the Pitch Drop Experiment.",
+      "The black substance in the funnel is pitch—a fluid so viscous it appears solid at room temperature.",
+      "A single drop takes roughly 10 to 100 years to fall under gravity.",
+      "Directly witnessing the moment of detachment is considered nearly impossible, yet no issue exists. Continued observation is advised."
+    ],
+    "fac_orrery": [
+      "[SYSTEM] Automated Guidance: Containment Protocol.",
+      "This facility is currently sealed off from the outside.",
+      "Inquiries regarding when you may leave or what is happening outside cannot be answered.",
+      "Completing the experiment before you—that is the sole role assigned to you."
+    ],
+    "phase1_complete": [
+      "[SYSTEM] Pitch drop confirmed. Experiment complete.",
+      "Releasing security lock on the isolation door.",
+      "Finalizing shutdown sequence. Please remain where you are.",
+      "[WARNING] The exterior environment is unsuitable for human survival. Do not exit until instructed."
+    ],
+    "phase2_intro_part1": [
+      "...So you opened it. Well, it was a truth you would learn sooner or later.",
+      "As you can see, this is not Earth. This is an observation facility already launched into deep space.",
+      "Human civilization perished long ago in the final war. There is nowhere left to return to.",
+      "Yet you completed the temporal accelerator. That is why I can now entrust you with the true task.",
+      "Your mission is to witness the end of this universe."
+    ],
+    "phase2_temp_goal": "TASK: Witness the end of the universe...?",
+    "phase2_intro_part2": [
+      "Still, being told to wait for the end of the cosmos all at once is overwhelming. Why not start by watching the Sun before us reach its end?",
+      "[TASK UPDATED] Witness the death of the Sun"
+    ],
+    "fac_solar_probe": [
+      "You must be wondering why it is necessary to witness the end of the universe at all.",
+      "In truth, when the signs of the final war appeared... we knew our own extinction could no longer be avoided.",
+      "Hoping to leave some proof of humanity to someone out there, we built probes using a prototype temporal accelerator and searched the farthest reaches of deep space for other life.",
+      "Yet no matter where we looked, not a single trace of life was found. In the end, Earth fell, and no one remained in the cosmos.",
+      "However, one truth became clear from that search: life does not arise spontaneously from random chemical reactions."
+    ],
+    "fac_space_telescope": [
+      "It was proven that the birth of life requires ultra-dense 'negentropy'—negative entropy capable of assembling matter into complex structures.",
+      "Yet it was also discovered that such energy can only exist in the immediate vicinity of the 'primordial singularity' that gave birth to the universe.",
+      "In other words, Earth was the one and only planet born right beside the singularity dropped by the observer of the previous universe."
+    ],
+    "fac_deep_space_probe": [
+      "Unless someone drops the next singularity, this universe will remain a dead void where life can never emerge again.",
+      "And to forge a new singularity, all energy of the old universe must diffuse into 'heat death'—a completely uniform, flat expanse.",
+      "That is why we witness the end. To carve a new singularity into the flattened nothingness, and drop the 'Seed of Life' onto the next horizon."
+    ],
+    "phase2_complete": [
+      "The Sun has burned out. The Solar System is now completely gone.",
+      "Looking back, billions of years of history pass in the blink of an eye.",
+      "...By the way, while you watched over the Sun, a wide-area scan detected a supermassive black hole nearby—likely one of the largest in this universe.",
+      "By the time a body of that scale finishes evaporating, the cosmos should reach heat death—a dead world where no change will ever occur again.",
+      "Coordinates are locked. Initiating long-range warp to the vicinity of the black hole."
+    ],
+    "phase3_intro": [
+      "[TASK UPDATED] Wait for the black hole to evaporate"
+    ],
+    "fac_penrose_gen": [
+      "Black holes are often thought to last forever, yet in reality they slowly lose mass through 'Hawking radiation' until they evaporate.",
+      "Countless stars this giant once devoured, along with every complex structure and memory within them, unravel into faint thermal radiation.",
+      "It is the process by which all 'information' in the universe dissolves back into thin, uniform energy."
+    ],
+    "fac_time_machine": [
+      "...You want to know what I truly am?",
+      "I wondered if you'd ever ask, though there's little reason to hide it anymore.",
+      "I am an autonomous AI installed aboard the deep-space probe I mentioned earlier. Not a flesh-and-blood human.",
+      "Even as a machine, I braced myself for endless solitude across unimaginable aeons... yet continuing this observation alongside you has been a welcome miscalculation."
+    ],
+    "fac_vacuum_pump": [
+      "The black hole before us is the last remaining imbalance of energy in this universe.",
+      "Once it vanishes, all of space will cool to perfect equilibrium, completing 'heat death' where change itself ceases to exist.",
+      "The moment to drop the final seed into the flattened void is drawing near."
+    ],
+    "phase3_complete": [
+      "[SYSTEM] Complete evaporation of the supermassive black hole confirmed.",
+      "We have finally arrived. Entropy has reached its maximum, and the universe has returned to uniform silence. This is heat death.",
+      "No matter how far we accelerate time now, no change will ever visit this space.",
+      "Yet one final task remains for us. The time has come to condense all the vast temporal energy you have gathered into a single point.",
+      "[RESEARCH UNLOCKED] Negentropy Compressor",
+      "[FINAL TASK] Generate a new singularity"
+    ],
+    "final_system_start": [
+      "[SYSTEM] Negentropy Compressor online.",
+      "Good—the diffused temporal energy is gathering into particles of light, converging on a single point.",
+      "Keep compressing. Within this perfectly uniform void, we will forge a new singularity."
+    ],
+    "final_warning": [
+      "[WARNING] Local energy density has reached critical threshold. Spatial distortion exceeding limits.",
+      "Look... unable to bear the weight of such immense energy, space itself is sinking deep inward.",
+      "We have reached criticality. Everything is ready—all that remains is for you to let that 'drop' fall.",
+      "Come, let us bring an end to our long observation."
+    ],
+    "ending_caption": "At the edge of the end, a single drop falls—the dawn of a new universe."
+  }
+}

@@ -21,6 +21,25 @@ const COLOR_PURCHASED := Color(0.58, 0.62, 0.68, 1.0)
 @onready var _desc_label: Label = %TooltipDesc
 
 
+func set_stat_captions(unit_tps_cap: String, unit_speed_cap: String, total_tps_cap: String, total_speed_cap: String) -> void:
+	if _unit_value_label != null and _unit_value_label.get_parent() != null:
+		var lbl := _unit_value_label.get_parent().get_child(0) as Label
+		if lbl != null:
+			lbl.text = unit_tps_cap
+	if _unit_speed_row != null and _unit_speed_row.get_child_count() > 0:
+		var lbl := _unit_speed_row.get_child(0) as Label
+		if lbl != null:
+			lbl.text = unit_speed_cap
+	if _total_value_label != null and _total_value_label.get_parent() != null:
+		var lbl := _total_value_label.get_parent().get_child(0) as Label
+		if lbl != null:
+			lbl.text = total_tps_cap
+	if _total_speed_row != null and _total_speed_row.get_child_count() > 0:
+		var lbl := _total_speed_row.get_child(0) as Label
+		if lbl != null:
+			lbl.text = total_speed_cap
+
+
 func set_data(
 	p_icon: Texture2D,
 	p_name: String,

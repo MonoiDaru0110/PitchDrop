@@ -84,6 +84,8 @@ border_color = Color(0.16, 0.185, 0.23, 1)
 
 [sub_resource type="StyleBoxLine" id="StyleBoxLine_hsep"]
 color = Color(0.14902, 0.168627, 0.2, 1)
+grow_begin = 0.0
+grow_end = 0.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_prog_bg"]
 bg_color = Color(0.0588235, 0.0666667, 0.0862745, 1)

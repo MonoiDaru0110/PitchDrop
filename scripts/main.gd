@@ -6,6 +6,7 @@ const SUPERNOVA_SCENE := preload("res://scenes/supernova_3d.tscn")
 const BLACK_HOLE_SCENE := preload("res://scenes/black_hole_3d.tscn")
 const FINAL_SINGULARITY_SCENE := preload("res://scenes/final_singularity_3d.tscn")
 const BOLD_FONT := preload("res://resources/bold_dot_font.tres")
+const DOT_FONT := preload("res://assets/fonts/DotGothic16-Regular.ttf")
 
 const EXPERIMENTS: Array[Dictionary] = [
 	{
@@ -54,6 +55,8 @@ var _base_experiment_speed: float = 1.0
 var _experiment_speed: float = 1.0
 var _remaining_seconds: float = 3153600000.0 # 100 years
 var _total_seconds: float = 3153600000.0
+var _elapsed_seconds: float = 0.0
+var _elapsed_sub_accum: float = 0.0
 
 var _facilities: Array[Dictionary] = [
 	{
@@ -185,7 +188,7 @@ var _facilities: Array[Dictionary] = [
 	},
 	{
 		"id": "cmb_observer",
-		"name": "宇宙背景放射観測機",
+		"name": "恒星間ワープ装置",
 		"desc": "+84,000,000,000.0 TP / 秒",
 		"base_cost": 1.0e14,
 		"cost_scale": 1.15,
@@ -193,7 +196,7 @@ var _facilities: Array[Dictionary] = [
 		"count": 0,
 		"min_phase": 1,
 		"icon": "res://assets/icons/cmb_observer.svg",
-		"flavor": "絶対零度近くに冷却された観測器で宇宙最古の残光を捉え、開闢から続く時間の総量を測る。"
+		"flavor": "空間そのものを折り畳み、太陽圏の重力井戸を越えた長距離跳躍を可能にする。次なる観測対象への旅路を拓く機関。"
 	},
 	{
 		"id": "penrose_gen",
@@ -494,8 +497,8 @@ var _researches: Array[Dictionary] = [
 	},
 	{
 		"id": "cmb_observer_x2",
-		"name": "極低温CMB干渉計",
-		"desc": "宇宙背景放射観測機のTP生産量 x2.0",
+		"name": "超空間跳躍コア",
+		"desc": "恒星間ワープ装置のTP生産量 x2.0",
 		"cost": 1.0e16,
 		"purchased": false,
 		"effect": "facility_mult",
@@ -504,7 +507,7 @@ var _researches: Array[Dictionary] = [
 		"min_phase": 1,
 		"value": 2.0,
 		"icon": "res://assets/icons/cmb_observer_gold.svg",
-		"flavor": "希釈冷凍機と超伝導検出器の連携により、宇宙の残光に刻まれた時間ゆらぎを倍精度で抽出する。"
+		"flavor": "局所的な時空の歪みを極限まで安定させ、ワープ機関のエネルギー抽出効率と跳躍精度を倍加させる。"
 	},
 	{
 		"id": "click_tps_synergy",
@@ -719,7 +722,7 @@ const DEBUG_FONTS: Array[Dictionary] = [
 var _facility_nodes: Dictionary = {}
 var _research_nodes: Dictionary = {}
 var _initial_facility_tps: Dictionary = {}
-var _use_log_progress: bool = false
+var _use_log_progress: bool = true
 var _hovered_facility_id: String = ""
 var _hovered_research_id: String = ""
 var _debug_ignore_cost: bool = false
@@ -763,6 +766,7 @@ var _btn_empty_applied: bool = false
 @onready var _pitch_drop_3d: PitchDrop3D = %PitchDrop3D
 @onready var _lcd_dot_overlay: ColorRect = %LcdDotOverlay
 @onready var _remaining_value_label: RichTextLabel = %RemainingValueLabel
+@onready var _remaining_caption_label: Label = %RemainingCaptionLabel
 @onready var _speed_label: Label = %SpeedLabel
 @onready var _scale_mode_button: Button = %ScaleModeButton
 @onready var _experiment_progress: ProgressBar = %ExperimentProgress
@@ -770,9 +774,12 @@ var _btn_empty_applied: bool = false
 @onready var _flavor_scroll: ScrollContainer = %FlavorScroll
 @onready var _flavor_list: VBoxContainer = %FlavorList
 @onready var _flavor_new_log_btn: Button = %FlavorNewLogBtn
+var _flavor_highlight_clip: Control
 @onready var _dialogue_timer_bar: ProgressBar = %DialogueTimerBar
 @onready var _research_list: VBoxContainer = %ResearchList
 @onready var _debug_window_button: Button = %DebugWindowButton
+@onready var _settings_button: Button = %SettingsButton
+@onready var _pitch_drop_margin: MarginContainer = %PitchDropMargin
 @onready var _debug_window: PanelContainer = %DebugWindow
 @onready var _debug_close_button: Button = %DebugCloseButton
 @onready var _debug_experiment_select: OptionButton = %DebugExperimentSelect
@@ -781,6 +788,9 @@ var _btn_empty_applied: bool = false
 @onready var _debug_speed_input: LineEdit = %DebugSpeedInput
 @onready var _debug_speed_apply: Button = %DebugSpeedApply
 @onready var _debug_dialogue_test_btn: Button = %DebugDialogueTestBtn
+@onready var _debug_complete_exp_btn: Button = %DebugCompleteExpBtn
+@onready var _debug_restart_btn: Button = %DebugRestartBtn
+@onready var _debug_reset_save_btn: Button = %DebugResetSaveBtn
 var _debug_dialogue_idx: int = 0
 var _flavor_cursor_row: HBoxContainer
 var _flavor_cursor_label: Label
@@ -790,11 +800,12 @@ var _dialogue_active: bool = false
 var _dialogue_pending: bool = false
 var _dialogue_pending_elapsed: float = 0.0
 const DIALOGUE_PRE_DELAY: float = 2.05
-const DIALOGUE_CHAR_INTERVAL: float = 0.055
+const DIALOGUE_CHAR_INTERVAL: float = 0.068
+var _dialogue_char_times: PackedFloat32Array = PackedFloat32Array()
 var _dialogue_line_elapsed: float = 0.0
 var _dialogue_type_duration: float = 0.0
 var _dialogue_line_duration: float = 2.0
-var _dialogue_body_label: Label = null
+var _dialogue_body_label: RichTextLabel = null
 var _dialogue_full_length: int = 0
 var _dialogue_full_text: String = ""
 var _dialogue_last_vis_chars: int = 0
@@ -802,9 +813,12 @@ var _dialogue_type_player: AudioStreamPlayer
 var _dialogue_type_stream: AudioStreamWAV
 var _ambient_brown_player: AudioStreamPlayer
 var _ambient_brown_stream: AudioStreamWAV
+var _facility_buy_player: AudioStreamPlayer
+var _flavor_alert_player: AudioStreamPlayer
 var _bgm_player: AudioStreamPlayer
 var _bgm_stream: AudioStream
 var _bgm_fade_tween: Tween
+var _current_bgm_id: String = ""
 var _intro_click_dialogue_shown: bool = false
 var _phase1_click_count: int = 0
 var _triggered_dialogues: Dictionary = {}
@@ -819,6 +833,10 @@ var _experiment_assigned: bool = false
 var _final_infty_assigned: bool = false
 var _final_infty_text: String = ""
 var _infty_overflow_label: RichTextLabel
+const INFTY_GLITCH_WORDS: Array[String] = ["null", "invalid", "zero", "NaN", "ERR", "void", "undef", "0x00"]
+var _infty_flicker_timer: float = 0.0
+var _infty_flicker_next: float = 0.14
+var _infty_flicker_seg_count: int = 16
 var _assignment_typing: bool = false
 var _assign_type_tween: Tween
 var _top_highlight_frame: ReferenceRect
@@ -832,6 +850,9 @@ var _time_readout_box: Control
 var _report_complete_row: HBoxContainer
 var _report_complete_button: Button
 var _bottom_completed_label: Label
+var _bottom_action_row: CenterContainer
+var _bottom_action_button: Button
+var _bottom_action_callback: Callable = Callable()
 var _time_wipe_rect: ColorRect
 var _time_wipe_tween: Tween
 var _report_highlight_frame: ReferenceRect
@@ -841,6 +862,12 @@ var _final_freeze_dialogue_queued: bool = false
 var _final_freeze_t: float = 0.0
 var _final_phase_active: bool = false
 var _final_click_started: bool = false
+var _opening_active: bool = true
+var _opening_black_overlay: ColorRect
+var _opening_top_lid: ColorRect
+var _opening_bottom_lid: ColorRect
+var _lang_overlay: Control
+var _opening_tween: Tween
 var _final_click_count: int = 0
 var _final_singularity_started: bool = false
 var _final_intro_ready: bool = false
@@ -856,6 +883,43 @@ var _safety_release_row: HBoxContainer
 var _safety_release_button: Button
 var _safety_highlight_frame: ReferenceRect
 var _safety_highlight_tween: Tween
+var _exit_door_row: HBoxContainer
+var _exit_door_button: Button
+var _exit_door_delay_tween: Tween
+var _processing_row: HBoxContainer
+var _processing_label: Label
+var _processing_tween: Tween
+var _warp_prepare_row: HBoxContainer
+var _warp_prepare_button: Button
+var _warp_prepare_delay_tween: Tween
+var _current_lang: String = "ja"
+var _dialogue_table: Dictionary = {}
+var _ui_text_table: Dictionary = {}
+var _saved_log_entries: Array[Dictionary] = []
+var _pending_action_button: String = ""
+var _autosave_accum: float = 0.0
+var _is_loading_state: bool = false
+var _volume_sliders: Dictionary = {}
+var _volume_inputs: Dictionary = {}
+var _volume_values: Dictionary = {
+	&"Master": 100.0,
+	&"BGM": 100.0,
+	&"SFX": 100.0,
+	&"Cinematic": 100.0,
+}
+var _settings_lang_option: OptionButton
+var _settings_scale_option: OptionButton
+var _settings_title_label: Label
+var _settings_row_labels: Array = []
+var _settings_fs_check: CheckBox
+var _report_done_label: Label
+var _warp_sfx_player: AudioStreamPlayer
+var _warp_sfx_stream: AudioStream
+var _warp_sfx_tween: Tween
+var _warp_brownnoise_player: AudioStreamPlayer
+var _warp_brownnoise_stream: AudioStream
+var _warp_brownnoise_tween: Tween
+var _settings_overlay: PanelContainer
 var _pending_auto_scroll: bool = false
 var _auto_scroll_token: int = 0
 @onready var _center_panel: PanelContainer = %CenterPanel
@@ -866,12 +930,29 @@ func _ready() -> void:
 	_click_button.pressed.connect(_on_click_pressed)
 	_scale_mode_button.pressed.connect(_on_scale_mode_pressed)
 	_debug_window_button.pressed.connect(_on_debug_window_toggled)
+	if _settings_button != null:
+		_setup_settings_button_style()
+		_setup_settings_overlay()
+		_settings_button.pressed.connect(_on_settings_button_pressed)
 	_debug_close_button.pressed.connect(_on_debug_window_closed)
 	_debug_ignore_cost_check.toggled.connect(_on_debug_ignore_cost_toggled)
 	_debug_speed_apply.pressed.connect(_on_debug_speed_apply_pressed)
 	_debug_speed_input.text_submitted.connect(_on_debug_speed_submitted)
 	_debug_dialogue_test_btn.pressed.connect(_on_debug_dialogue_test_pressed)
+	_debug_complete_exp_btn.pressed.connect(_on_debug_complete_exp_pressed)
+	if _debug_restart_btn != null:
+		_debug_restart_btn.pressed.connect(_on_debug_restart_pressed)
+	if _debug_reset_save_btn != null:
+		_debug_reset_save_btn.pressed.connect(_on_debug_reset_save_pressed)
 	_flavor_new_log_btn.pressed.connect(_on_flavor_new_log_pressed)
+	if _flavor_scroll != null and _flavor_scroll.get_parent() != null:
+		var inner := _flavor_scroll.get_parent()
+		_flavor_highlight_clip = Control.new()
+		_flavor_highlight_clip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_flavor_highlight_clip.clip_contents = true
+		_flavor_highlight_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		inner.add_child(_flavor_highlight_clip)
+		inner.move_child(_flavor_highlight_clip, _flavor_scroll.get_index() + 1)
 	if _flavor_scroll.get_v_scroll_bar() != null:
 		_flavor_scroll.get_v_scroll_bar().value_changed.connect(_on_flavor_scroll_changed)
 		_flavor_scroll.get_v_scroll_bar().changed.connect(_on_flavor_vbar_changed)
@@ -881,12 +962,17 @@ func _ready() -> void:
 	_buy_10_btn.pressed.connect(_set_buy_mode.bind(10))
 	_buy_100_btn.pressed.connect(_set_buy_mode.bind(100))
 	_buy_max_btn.pressed.connect(_set_buy_mode.bind(-1))
+	_setup_audio_buses()
+	_load_dialogue_table()
+	_load_ui_text_table()
 	_setup_experiments()
 	_setup_dialogue_type_audio()
+	_setup_purchase_audio()
 	_setup_ambient_brown_noise()
 	_setup_space_bgm()
 	_pitch_drop_3d.exit_cutscene_finished.connect(_on_pitch_drop_exit_cutscene_finished)
 	_pitch_drop_3d.warp_cutscene_finished.connect(_on_supernova_warp_cutscene_finished)
+	_pitch_drop_3d.intro_cutscene_finished.connect(_on_intro_cutscene_finished)
 	_setup_debug_font_select()
 	for item in _facilities:
 		_initial_facility_tps[str(item["id"])] = float(item["tps"])
@@ -894,8 +980,25 @@ func _ready() -> void:
 	_populate_researches()
 	_init_ui_fade_styles()
 	_ensure_flavor_cursor()
-	_refresh_ui()
-	_start_click_intro_highlight.call_deferred()
+	_load_settings()
+	if _load_game():
+		_refresh_ui()
+	else:
+		_refresh_ui()
+		_setup_opening_sequence()
+	if Engine.has_meta("lang_reload_overlay"):
+		var overlay := Engine.get_meta("lang_reload_overlay") as CanvasLayer
+		Engine.remove_meta("lang_reload_overlay")
+		if overlay != null and is_instance_valid(overlay):
+			var fade_in_rect := overlay.get_child(0) as ColorRect if overlay.get_child_count() > 0 else null
+			if fade_in_rect != null:
+				fade_in_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				var tw := create_tween()
+				tw.tween_interval(0.08)
+				tw.tween_property(fade_in_rect, "color:a", 0.0, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+				tw.tween_callback(overlay.queue_free)
+			else:
+				overlay.queue_free()
 
 
 func _process(delta: float) -> void:
@@ -906,7 +1009,14 @@ func _process(delta: float) -> void:
 		_final_whiteout_rect.color.a = _final_singularity_3d.whiteout_amount
 		if _lcd_dot_overlay != null and _lcd_dot_overlay.material is ShaderMaterial:
 			(_lcd_dot_overlay.material as ShaderMaterial).set_shader_parameter("motion_blur", _final_singularity_3d.speed_blur_amount)
+	if _final_infty_assigned and not _assignment_typing:
+		_update_infty_flicker(delta)
 	_update_dialogue_sequence(delta)
+	if _can_autosave():
+		_autosave_accum += delta
+		if _autosave_accum >= 1.0:
+			_autosave_accum = 0.0
+			_save_game()
 	if _black_hole_completed and _final_freeze_t < 1.0:
 		_final_freeze_t = minf(1.0, _final_freeze_t + delta / 3.5)
 		if _final_freeze_t >= 1.0 and not _final_freeze_dialogue_queued:
@@ -924,14 +1034,13 @@ func _process(delta: float) -> void:
 			_tp += tps * delta
 
 		if _experiment_assigned:
-			_remaining_seconds = maxf(0.0, _remaining_seconds - delta * _get_effective_experiment_speed())
-	var linear_progress := 1.0 if (_experiment_ready_to_report or _experiment_reported or _black_hole_completed) else (clampf(1.0 - (_remaining_seconds / _total_seconds), 0.0, 1.0) if _experiment_assigned else 0.0)
+			_advance_elapsed_seconds(delta * _get_effective_experiment_speed())
+	var linear_progress := 1.0 if (_experiment_ready_to_report or _experiment_reported or _black_hole_completed) else (clampf(_elapsed_seconds / maxf(_total_seconds, 1.0), 0.0, 1.0) if _experiment_assigned else 0.0)
 	_update_active_experiment_3d(linear_progress)
 
 	var display_progress := linear_progress
 	if _use_log_progress:
-		var elapsed := maxf(0.0, _total_seconds - _remaining_seconds)
-		display_progress = clampf(log(1.0 + elapsed) / log(1.0 + _total_seconds), 0.0, 1.0)
+		display_progress = clampf(log(1.0 + _elapsed_seconds) / log(1.0 + _total_seconds), 0.0, 1.0)
 	_experiment_progress.value = display_progress * 100.0
 
 	_refresh_ui()
@@ -993,7 +1102,7 @@ func _setup_experiments() -> void:
 	add_child(_final_caption_label)
 
 	_detach_button = Button.new()
-	_detach_button.text = "特異点を切り離す"
+	_detach_button.text = _get_ui_text("detach_btn", "特異点を切り離す")
 	_detach_button.focus_mode = Control.FOCUS_NONE
 	_detach_button.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	_detach_button.offset_left = -130.0
@@ -1050,7 +1159,8 @@ func _setup_experiments() -> void:
 		_report_complete_row.visible = false
 
 		var done_label := Label.new()
-		done_label.text = "実験完了："
+		done_label.text = _get_ui_text("exp_done_colon", "実験完了：")
+		_report_done_label = done_label
 		done_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		done_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		done_label.custom_minimum_size = Vector2(0.0, 62.0)
@@ -1058,7 +1168,7 @@ func _setup_experiments() -> void:
 		done_label.add_theme_color_override("font_color", Color(0.90, 0.94, 0.98, 1.0))
 
 		_report_complete_button = Button.new()
-		_report_complete_button.text = "完了を報告する"
+		_report_complete_button.text = _get_ui_text("report_complete_btn", "完了を報告する")
 		_report_complete_button.focus_mode = Control.FOCUS_NONE
 		_report_complete_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		_report_complete_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -1092,7 +1202,7 @@ func _setup_experiments() -> void:
 		_time_readout_container.add_child(_report_complete_row)
 
 		_bottom_completed_label = Label.new()
-		_bottom_completed_label.text = "実験完了"
+		_bottom_completed_label.text = _get_ui_text("exp_done", "実験完了")
 		_bottom_completed_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		_bottom_completed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_bottom_completed_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -1100,6 +1210,33 @@ func _setup_experiments() -> void:
 		_bottom_completed_label.add_theme_color_override("font_color", Color(0.90, 0.94, 0.98, 1.0))
 		_bottom_completed_label.visible = false
 		_time_readout_container.add_child(_bottom_completed_label)
+
+		_bottom_action_row = CenterContainer.new()
+		_bottom_action_row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_bottom_action_row.visible = false
+
+		_bottom_action_button = Button.new()
+		_bottom_action_button.focus_mode = Control.FOCUS_NONE
+		_bottom_action_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		_bottom_action_button.custom_minimum_size = Vector2(360.0, 62.0)
+		_bottom_action_button.add_theme_font_override("font", BOLD_FONT)
+		_bottom_action_button.add_theme_font_size_override("font_size", 28)
+		_bottom_action_button.add_theme_color_override("font_color", Color(0.88, 0.96, 0.92, 1.0))
+		_bottom_action_button.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0, 1.0))
+		_bottom_action_button.add_theme_color_override("font_pressed_color", Color(0.24, 0.96, 0.68, 1.0))
+		_bottom_action_button.add_theme_color_override("font_disabled_color", Color(0.45, 0.52, 0.50, 1.0))
+		_bottom_action_button.add_theme_stylebox_override("normal", rep_sb.duplicate())
+		_bottom_action_button.add_theme_stylebox_override("hover", rep_sb_hover.duplicate())
+		_bottom_action_button.add_theme_stylebox_override("pressed", rep_sb_hover.duplicate())
+		var act_sb_dis := rep_sb.duplicate() as StyleBoxFlat
+		act_sb_dis.border_color = Color(0.30, 0.36, 0.34, 0.7)
+		_bottom_action_button.add_theme_stylebox_override("disabled", act_sb_dis)
+		_bottom_action_button.pressed.connect(func() -> void:
+			if _bottom_action_callback.is_valid():
+				_bottom_action_callback.call()
+		)
+		_bottom_action_row.add_child(_bottom_action_button)
+		_time_readout_container.add_child(_bottom_action_row)
 
 		_time_wipe_rect = ColorRect.new()
 		_time_wipe_rect.color = Color(1.0, 0.52, 0.14, 1.0)
@@ -1126,6 +1263,12 @@ func _setup_experiments() -> void:
 	_infty_overflow_label.add_theme_font_size_override("normal_font_size", 38)
 	_infty_overflow_label.z_index = 50
 	_infty_overflow_label.visible = false
+	var infty_shader := load("res://assets/shaders/infty_glitch.gdshader") as Shader
+	if infty_shader != null:
+		var infty_mat := ShaderMaterial.new()
+		infty_mat.shader = infty_shader
+		infty_mat.set_shader_parameter("glitch_amount", 0.0)
+		_infty_overflow_label.material = infty_mat
 	add_child(_infty_overflow_label)
 
 	for exp_data in EXPERIMENTS:
@@ -1141,8 +1284,338 @@ func _on_debug_window_toggled() -> void:
 	_debug_window.visible = not _debug_window.visible
 
 
+func _setup_settings_button_style() -> void:
+	if _settings_button == null:
+		return
+	var sb_empty := StyleBoxEmpty.new()
+	sb_empty.content_margin_left = 6.0
+	sb_empty.content_margin_top = 4.0
+	sb_empty.content_margin_right = 6.0
+	sb_empty.content_margin_bottom = 4.0
+
+	_settings_button.add_theme_stylebox_override("normal", sb_empty)
+	_settings_button.add_theme_stylebox_override("hover", sb_empty)
+	_settings_button.add_theme_stylebox_override("pressed", sb_empty)
+	_settings_button.add_theme_stylebox_override("disabled", sb_empty)
+	_settings_button.add_theme_stylebox_override("focus", sb_empty)
+	_settings_button.add_theme_color_override("icon_normal_color", Color(0.68, 0.74, 0.82, 1.0))
+	_settings_button.add_theme_color_override("icon_hover_color", Color(1.0, 0.96, 0.90, 1.0))
+	_settings_button.add_theme_color_override("icon_pressed_color", Color(1.0, 0.52, 0.14, 1.0))
+
+
+func _on_settings_button_pressed() -> void:
+	_play_facility_buy_sfx()
+	if _settings_overlay != null:
+		_settings_overlay.visible = not _settings_overlay.visible
+
+
+func _setup_settings_overlay() -> void:
+	if _pitch_drop_margin == null or _settings_overlay != null:
+		return
+	_settings_overlay = PanelContainer.new()
+	_settings_overlay.name = "SettingsOverlay"
+	_settings_overlay.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_settings_overlay.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_settings_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	_settings_overlay.visible = false
+	var panel_sb := StyleBoxFlat.new()
+	panel_sb.bg_color = Color(0.074, 0.064, 0.070, 0.76)
+	panel_sb.border_width_left = 4
+	panel_sb.border_width_top = 4
+	panel_sb.border_width_right = 4
+	panel_sb.border_width_bottom = 4
+	panel_sb.border_color = Color(1.0, 0.52, 0.14, 0.95)
+	panel_sb.content_margin_left = 4.0
+	panel_sb.content_margin_top = 4.0
+	panel_sb.content_margin_right = 4.0
+	panel_sb.content_margin_bottom = 4.0
+	_settings_overlay.add_theme_stylebox_override("panel", panel_sb)
+	_pitch_drop_margin.add_child(_settings_overlay)
+
+	var vbox := VBoxContainer.new()
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vbox.add_theme_constant_override("separation", 0)
+	_settings_overlay.add_child(vbox)
+
+	# Header
+	var header := PanelContainer.new()
+	var header_sb := StyleBoxFlat.new()
+	header_sb.bg_color = Color(0.062, 0.052, 0.058, 0.86)
+	header_sb.border_width_bottom = 1
+	header_sb.border_color = Color(0.28, 0.22, 0.20, 1.0)
+	header_sb.content_margin_left = 14.0
+	header_sb.content_margin_top = 10.0
+	header_sb.content_margin_right = 10.0
+	header_sb.content_margin_bottom = 10.0
+	header.add_theme_stylebox_override("panel", header_sb)
+	vbox.add_child(header)
+
+	var header_row := HBoxContainer.new()
+	header_row.add_theme_constant_override("separation", 0)
+	header.add_child(header_row)
+
+	var title := Label.new()
+	title.text = _get_ui_text("settings_title", "SETTINGS / 設定")
+	_settings_title_label = title
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_size_override("font_size", 22)
+	title.add_theme_color_override("font_color", Color(0.88, 0.92, 0.96, 1.0))
+	header_row.add_child(title)
+
+	var close_btn := Button.new()
+	close_btn.text = "✕"
+	close_btn.focus_mode = Control.FOCUS_NONE
+	close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	close_btn.custom_minimum_size = Vector2(34.0, 32.0)
+	close_btn.add_theme_font_size_override("font_size", 20)
+	var close_empty := StyleBoxEmpty.new()
+	close_btn.add_theme_stylebox_override("normal", close_empty)
+	close_btn.add_theme_stylebox_override("hover", close_empty)
+	close_btn.add_theme_stylebox_override("pressed", close_empty)
+	close_btn.add_theme_color_override("font_color", Color(0.65, 0.70, 0.78, 1.0))
+	close_btn.add_theme_color_override("font_hover_color", Color(1.0, 0.52, 0.14, 1.0))
+	close_btn.pressed.connect(func() -> void:
+		_play_facility_buy_sfx()
+		if _settings_overlay != null:
+			_settings_overlay.visible = false
+	)
+	header_row.add_child(close_btn)
+
+	_settings_row_labels.clear()
+	# Helper to add tight bordered rows
+	var add_row := func(label_text: String, ctrl: Control, _is_last: bool = false, ui_key: String = "") -> void:
+		var row_panel := PanelContainer.new()
+		var row_sb := StyleBoxFlat.new()
+		row_sb.bg_color = Color(0.078, 0.068, 0.072, 0.42)
+		row_sb.border_width_bottom = 1
+		row_sb.border_color = Color(0.24, 0.19, 0.18, 1.0)
+		row_sb.content_margin_left = 16.0
+		row_sb.content_margin_top = 14.0
+		row_sb.content_margin_right = 16.0
+		row_sb.content_margin_bottom = 14.0
+		row_panel.add_theme_stylebox_override("panel", row_sb)
+		vbox.add_child(row_panel)
+
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 0)
+		row_panel.add_child(row)
+
+		var lbl := Label.new()
+		lbl.text = label_text
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		lbl.add_theme_font_size_override("font_size", 20)
+		lbl.add_theme_color_override("font_color", Color(0.86, 0.90, 0.94, 1.0))
+		if not ui_key.is_empty():
+			_settings_row_labels.append({"label": lbl, "key": ui_key})
+		row.add_child(lbl)
+		row.add_child(ctrl)
+
+	var slider_track := StyleBoxFlat.new()
+	slider_track.bg_color = Color(0.058, 0.066, 0.086, 1.0)
+	slider_track.border_width_left = 1
+	slider_track.border_width_top = 1
+	slider_track.border_width_right = 1
+	slider_track.border_width_bottom = 1
+	slider_track.border_color = Color(0.22, 0.25, 0.30, 1.0)
+	slider_track.content_margin_top = 7.0
+	slider_track.content_margin_bottom = 7.0
+
+	var slider_fill := StyleBoxFlat.new()
+	slider_fill.bg_color = Color(1.0, 0.52, 0.14, 0.88)
+	slider_fill.border_width_left = 1
+	slider_fill.border_width_top = 1
+	slider_fill.border_width_bottom = 1
+	slider_fill.border_color = Color(1.0, 0.62, 0.24, 1.0)
+	slider_fill.content_margin_top = 7.0
+	slider_fill.content_margin_bottom = 7.0
+
+	var slider_fill_hl := slider_fill.duplicate() as StyleBoxFlat
+	slider_fill_hl.bg_color = Color(1.0, 0.62, 0.24, 1.0)
+
+	var make_rect_grabber := func(fill_col: Color, border_col: Color) -> ImageTexture:
+		var img := Image.create(10, 22, false, Image.FORMAT_RGBA8)
+		img.fill(border_col)
+		for y in range(1, 21):
+			for x in range(1, 9):
+				img.set_pixel(x, y, fill_col)
+		return ImageTexture.create_from_image(img)
+
+	var grabber_tex: ImageTexture = make_rect_grabber.call(Color(0.88, 0.92, 0.96, 1.0), Color(0.20, 0.24, 0.30, 1.0))
+	var grabber_hl_tex: ImageTexture = make_rect_grabber.call(Color(1.0, 0.96, 0.90, 1.0), Color(1.0, 0.52, 0.14, 1.0))
+
+	var num_sb := StyleBoxFlat.new()
+	num_sb.bg_color = Color(0.055, 0.062, 0.08, 1.0)
+	num_sb.border_width_left = 1
+	num_sb.border_width_top = 1
+	num_sb.border_width_right = 1
+	num_sb.border_width_bottom = 1
+	num_sb.border_color = Color(0.22, 0.25, 0.30, 1.0)
+	num_sb.content_margin_left = 6.0
+	num_sb.content_margin_top = 2.0
+	num_sb.content_margin_right = 6.0
+	num_sb.content_margin_bottom = 2.0
+
+	var num_sb_focus := num_sb.duplicate() as StyleBoxFlat
+	num_sb_focus.border_color = Color(1.0, 0.52, 0.14, 1.0)
+
+	var vol_items := [
+		["settings_master", "マスター音量", &"Master"],
+		["settings_bgm", "BGM音量", &"BGM"],
+		["settings_sfx", "効果音音量", &"SFX"],
+		["settings_cinematic", "演出音量", &"Cinematic"],
+	]
+	for item in vol_items:
+		var ui_key: String = item[0]
+		var vol_name: String = _get_ui_text(ui_key, item[1])
+		var bus_name: StringName = item[2]
+		var ctrl_box := HBoxContainer.new()
+		ctrl_box.add_theme_constant_override("separation", 8)
+
+		var val_input := LineEdit.new()
+		val_input.text = "100"
+		val_input.max_length = 3
+		val_input.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		val_input.custom_minimum_size = Vector2(54.0, 28.0)
+		val_input.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		val_input.add_theme_font_size_override("font_size", 18)
+		val_input.add_theme_color_override("font_color", Color(0.90, 0.94, 0.98, 1.0))
+		val_input.add_theme_stylebox_override("normal", num_sb)
+		val_input.add_theme_stylebox_override("focus", num_sb_focus)
+
+		var slider := HSlider.new()
+		slider.min_value = 0.0
+		slider.max_value = 100.0
+		slider.step = 1.0
+		slider.value = 100.0
+		slider.custom_minimum_size = Vector2(180.0, 28.0)
+		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		slider.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		slider.focus_mode = Control.FOCUS_NONE
+		slider.add_theme_stylebox_override("slider", slider_track)
+		slider.add_theme_stylebox_override("grabber_area", slider_fill)
+		slider.add_theme_stylebox_override("grabber_area_highlight", slider_fill_hl)
+		slider.add_theme_icon_override("grabber", grabber_tex)
+		slider.add_theme_icon_override("grabber_highlight", grabber_hl_tex)
+
+		slider.value_changed.connect(func(val: float) -> void:
+			val_input.text = "%d" % int(round(val))
+			_volume_values[bus_name] = val
+			_apply_bus_volume(bus_name, val)
+			if not _is_loading_state:
+				_save_settings()
+		)
+		_volume_sliders[bus_name] = slider
+		_volume_inputs[bus_name] = val_input
+
+		var commit_input := func(raw_text: String) -> void:
+			var cleaned := raw_text.strip_edges()
+			if cleaned.is_valid_float() or cleaned.is_valid_int():
+				var parsed := clampf(round(cleaned.to_float()), 0.0, 100.0)
+				slider.value = parsed
+				val_input.text = "%d" % int(parsed)
+				_apply_bus_volume(bus_name, parsed)
+			else:
+				val_input.text = "%d" % int(round(slider.value))
+
+		val_input.text_submitted.connect(func(txt: String) -> void:
+			commit_input.call(txt)
+			val_input.release_focus()
+		)
+		val_input.focus_exited.connect(func() -> void:
+			commit_input.call(val_input.text)
+		)
+
+		ctrl_box.add_child(val_input)
+		ctrl_box.add_child(slider)
+		add_row.call(vol_name, ctrl_box, false, ui_key)
+
+	var lang_opt := OptionButton.new()
+	lang_opt.add_item("日本語")
+	lang_opt.add_item("English")
+	lang_opt.select(0 if _current_lang == "ja" else 1)
+	lang_opt.focus_mode = Control.FOCUS_NONE
+	lang_opt.add_theme_font_size_override("font_size", 19)
+	lang_opt.custom_minimum_size = Vector2(180.0, 36.0)
+	lang_opt.item_selected.connect(func(idx: int) -> void:
+		var new_lang := "ja" if idx == 0 else "en"
+		if new_lang == _current_lang:
+			return
+		_play_facility_buy_sfx()
+		_restart_with_language(new_lang)
+	)
+	_settings_lang_option = lang_opt
+	add_row.call(_get_ui_text("settings_lang", "言語 / Language"), lang_opt, false, "settings_lang")
+
+	var scale_opt := OptionButton.new()
+	scale_opt.add_item(_get_ui_text("scale_opt_linear", "通常"))
+	scale_opt.add_item(_get_ui_text("scale_opt_log", "対数"))
+	scale_opt.select(1 if _use_log_progress else 0)
+	scale_opt.focus_mode = Control.FOCUS_NONE
+	scale_opt.add_theme_font_size_override("font_size", 19)
+	scale_opt.custom_minimum_size = Vector2(180.0, 36.0)
+	scale_opt.item_selected.connect(func(idx: int) -> void:
+		_play_facility_buy_sfx()
+		_use_log_progress = (idx == 1)
+		if _scale_mode_button != null:
+			_scale_mode_button.text = _get_ui_text("scale_log", "表示: 対数") if _use_log_progress else _get_ui_text("scale_normal", "表示: 通常")
+		_refresh_ui()
+		if not _is_loading_state:
+			_save_settings()
+	)
+	_settings_scale_option = scale_opt
+	add_row.call(_get_ui_text("settings_progress_scale", "進捗バー表示"), scale_opt, false, "settings_progress_scale")
+
+	var fs_check := CheckBox.new()
+	fs_check.text = _get_ui_text("settings_enabled", "有効")
+	fs_check.focus_mode = Control.FOCUS_NONE
+	fs_check.add_theme_font_size_override("font_size", 19)
+	_settings_fs_check = fs_check
+	add_row.call(_get_ui_text("settings_fullscreen", "フルスクリーン"), fs_check, true, "settings_fullscreen")
+
+
 func _on_debug_window_closed() -> void:
 	_debug_window.visible = false
+
+
+func _on_debug_complete_exp_pressed() -> void:
+	var phase_idx := _get_current_phase_index()
+	if phase_idx < 0 or phase_idx >= EXPERIMENTS.size():
+		return
+	var saved_exp_id := _current_experiment_id
+	_restore_ui_immediately()
+	_current_experiment_id = saved_exp_id
+	_pitch_drop_3d.set_room_visible(phase_idx == 0)
+	_apply_experiment_selection(phase_idx)
+	_experiment_assigned = true
+	_experiment_reported = false
+	_experiment_ready_to_report = true
+	_remaining_seconds = 0.0
+	_elapsed_seconds = _total_seconds
+	_elapsed_sub_accum = 0.0
+	if _goal_label != null:
+		_goal_label.text = str(EXPERIMENTS[phase_idx]["goal"])
+	if _time_readout_box != null:
+		_time_readout_box.visible = false
+	if _bottom_completed_label != null:
+		_bottom_completed_label.visible = false
+	if _bottom_action_row != null:
+		_bottom_action_row.visible = false
+		_bottom_action_row.modulate.a = 1.0
+	if _bottom_action_button != null:
+		_bottom_action_button.disabled = false
+	_bottom_action_callback = Callable()
+	if _report_complete_row != null:
+		_report_complete_row.visible = true
+	if _experiment_progress != null:
+		var base_fill := _experiment_progress.get_theme_stylebox("fill")
+		var fill_sb := (base_fill.duplicate() as StyleBoxFlat) if base_fill is StyleBoxFlat else StyleBoxFlat.new()
+		fill_sb.bg_color = Color(0.24, 0.96, 0.68, 1.0)
+		_experiment_progress.add_theme_stylebox_override("fill", fill_sb)
+	_update_active_experiment_3d(1.0)
+	_refresh_ui()
+	_start_report_highlight()
 
 
 func _on_debug_experiment_selected(index: int) -> void:
@@ -1154,7 +1627,9 @@ func _on_debug_experiment_selected(index: int) -> void:
 		_experiment_assigned = true
 		_goal_label.text = str(EXPERIMENTS[2]["goal"])
 		_remaining_seconds = minf(_total_seconds * 0.04, _get_effective_experiment_speed() * 3.0)
-		_update_active_experiment_3d(1.0 - (_remaining_seconds / _total_seconds))
+		_elapsed_seconds = maxf(0.0, _total_seconds - _remaining_seconds)
+		_elapsed_sub_accum = 0.0
+		_update_active_experiment_3d(_elapsed_seconds / maxf(_total_seconds, 1.0))
 		_refresh_ui()
 		_play_phase_bgm("black_hole", 0.8)
 		return
@@ -1164,6 +1639,8 @@ func _on_debug_experiment_selected(index: int) -> void:
 		_simulate_debug_progression(3)
 		_apply_experiment_selection(2)
 		_remaining_seconds = 0.0
+		_elapsed_seconds = _total_seconds
+		_elapsed_sub_accum = 0.0
 		_black_hole_completed = true
 		_negentropy_research_unlocked = true
 		_final_freeze_t = 1.0
@@ -1181,8 +1658,9 @@ func _on_debug_experiment_selected(index: int) -> void:
 			if item["id"] == "negentropy_compressor":
 				item["purchased"] = true
 		_goal_label.text = "目標：新たな特異点を生成する"
+		_infty_flicker_seg_count = _get_min_infty_tail_segments()
 		_final_infty_assigned = true
-		_final_infty_text = "Infty [font_size=31][color=#7d8590]Years[/color][/font_size] Infty [font_size=31][color=#7d8590]days[/color][/font_size] Infty:Infty:Infty:Infty:Infty:Infty:Infty:Infty"
+		_final_infty_text = _build_default_infty_text(_infty_flicker_seg_count)
 		_update_active_experiment_3d(1.0)
 		if _black_hole_3d != null:
 			_black_hole_3d.set_roar_active(false)
@@ -1336,7 +1814,7 @@ func _simulate_debug_progression(target_phase_index: int) -> void:
 			if min_phase >= target_phase_index:
 				continue
 			var phase_first: bool = fac.get("phase_first", false)
-			var unlocked: bool = phase_first or (i == 0) or (int(_facilities[i - 1]["count"]) >= 1)
+			var unlocked: bool = phase_first or (i == 0) or (int(_facilities[i - 1]["count"]) >= 3)
 			if not unlocked:
 				continue
 			var cost: float = _get_facility_cost(fac)
@@ -1426,9 +1904,11 @@ func _apply_experiment_selection(index: int) -> void:
 	var exp_data: Dictionary = EXPERIMENTS[index]
 	_current_experiment_id = exp_data["id"]
 	_experiment_assigned = false
-	_goal_label.text = "目標：ーー"
+	_goal_label.text = _get_ui_text("goal_default", "目標：ーー")
 	_total_seconds = float(exp_data["duration"])
 	_remaining_seconds = _total_seconds
+	_elapsed_seconds = 0.0
+	_elapsed_sub_accum = 0.0
 	_reset_report_complete_ui()
 
 	var show_pitch_drop: bool = (_current_experiment_id == "pitch_drop") or (_current_experiment_id == "supernova")
@@ -1473,7 +1953,7 @@ func _update_active_experiment_3d(linear_progress: float) -> void:
 		"black_hole":
 			_black_hole_3d.experiment_progress = linear_progress
 			_black_hole_3d.speed_multiplier = _experiment_speed
-	if _remaining_seconds <= 0.0 and not _experiment_ready_to_report and not _experiment_reported and not _black_hole_completed and _cutscene_phase == 0:
+	if (_elapsed_seconds >= _total_seconds or _remaining_seconds <= 0.0) and not _experiment_ready_to_report and not _experiment_reported and not _black_hole_completed and _cutscene_phase == 0:
 		_on_experiment_timer_finished()
 	if _lcd_dot_overlay != null and _lcd_dot_overlay.material is ShaderMaterial:
 		var prism_val := linear_progress if _current_experiment_id == "black_hole" else 0.0
@@ -1506,7 +1986,7 @@ func _apply_debug_speed(raw_text: String) -> void:
 
 func _on_scale_mode_pressed() -> void:
 	_use_log_progress = not _use_log_progress
-	_scale_mode_button.text = "表示: 対数" if _use_log_progress else "表示: 通常"
+	_scale_mode_button.text = _get_ui_text("scale_log", "表示: 対数") if _use_log_progress else _get_ui_text("scale_normal", "表示: 通常")
 
 
 func _setup_debug_font_select() -> void:
@@ -1571,6 +2051,20 @@ func _populate_researches() -> void:
 		_research_nodes[item["id"]] = node
 
 
+func _advance_elapsed_seconds(amount: float) -> void:
+	if amount <= 0.0:
+		return
+	var prev_elapsed := _elapsed_seconds
+	var next_elapsed := prev_elapsed + amount + _elapsed_sub_accum
+	var actual_delta := next_elapsed - prev_elapsed
+	if actual_delta > 0.0:
+		_elapsed_seconds = minf(_total_seconds, next_elapsed)
+		_elapsed_sub_accum = maxf(0.0, (amount + _elapsed_sub_accum) - actual_delta)
+	else:
+		_elapsed_sub_accum += amount
+	_remaining_seconds = maxf(0.0, _total_seconds - _elapsed_seconds)
+
+
 func _on_click_pressed() -> void:
 	if _final_click_started:
 		if not _final_singularity_started:
@@ -1582,28 +2076,18 @@ func _on_click_pressed() -> void:
 		elif _final_singularity_3d != null:
 			_final_singularity_3d.add_compression_pulse()
 		return
-	if _black_hole_completed or _final_phase_active or _cutscene_phase > 0:
+	if _opening_active or _black_hole_completed or _final_phase_active or _cutscene_phase > 0:
 		return
 	if _get_current_phase_index() == 0:
 		_phase1_click_count += 1
 		if _phase1_click_count == 1:
 			_stop_click_intro_highlight()
-		if not _intro_click_dialogue_shown and _phase1_click_count >= 20:
-			_intro_click_dialogue_shown = true
-			_stop_click_intro_highlight()
-			_enqueue_dialogue([
-				"[SYSTEM] …被験者の生体反応を確認。実験プロトコル #01 を開始します。",
-				"現在のタスク：目の前の漏斗から液体が1滴落下するまで待機すること。",
-				"備考：実験完了まで、隔離扉のロック解除および外部通信は制限されています。",
-			], func() -> void:
-				_reveal_experiment_assignment(str(EXPERIMENTS[0]["goal"]))
-			)
 	if _combo_unlocked:
 		_combo_charge = minf(_combo_max_bonus, _combo_charge + 0.14)
 		_combo_hold_timer = 0.35
 	_tp += _get_click_gain()
 	if _click_time_unlocked and _experiment_assigned:
-		_remaining_seconds = maxf(0.0, _remaining_seconds - _click_time_base * _get_effective_experiment_speed())
+		_advance_elapsed_seconds(_click_time_base * _get_effective_experiment_speed())
 	_refresh_ui()
 
 
@@ -1623,15 +2107,19 @@ func _on_facility_requested(item_id: String) -> void:
 				_try_trigger_facility_dialogue(item_id, int(item["count"]))
 				if fac_node != null:
 					fac_node.play_purchase_feedback(Color(0.18, 0.96, 0.64, 1.0), false)
+				_play_facility_buy_sfx()
+				if _can_autosave():
+					_save_game()
 			return
 
 
 func _get_research_display_name(item: Dictionary) -> String:
+	var base_name := _get_research_text(item, "name")
 	if item.get("repeatable", false):
 		if item["id"] == "pitch_accel_1":
-			return "%s Mk.%d" % [item["name"], int(item.get("count", 0)) + 1]
-		return "%s Lv.%d" % [item["name"], int(item.get("count", 0)) + 1]
-	return item["name"]
+			return "%s Mk.%d" % [base_name, int(item.get("count", 0)) + 1]
+		return "%s Lv.%d" % [base_name, int(item.get("count", 0)) + 1]
+	return base_name
 
 
 func _get_research_cost(item: Dictionary) -> float:
@@ -1665,9 +2153,12 @@ func _on_research_requested(item_id: String) -> void:
 				var will_hide: bool = (not is_rep) or (max_lv > 0 and int(item.get("count", 0)) >= max_lv)
 				if res_node != null:
 					res_node.play_purchase_feedback(Color(0.18, 0.96, 0.64, 1.0), will_hide)
+				_play_facility_buy_sfx()
 				_apply_research_effect(item)
 				_refresh_ui()
 				_update_shop_tooltip()
+				if _can_autosave():
+					_save_game()
 			return
 
 
@@ -1748,7 +2239,7 @@ func _get_phase_speed_cap() -> float:
 
 
 func _get_effective_experiment_speed() -> float:
-	return minf(_experiment_speed, _get_phase_speed_cap())
+	return _experiment_speed
 
 
 func _get_facility_cost_at(item: Dictionary, count_idx: int) -> float:
@@ -1931,7 +2422,7 @@ func _update_shop_tooltip() -> void:
 		var buy_info := _get_facility_buy_info(target_item)
 		var affordable: bool = bool(buy_info["affordable"])
 		var cost_text: String = str(buy_info["cost_text"])
-		var display_name: String = target_item["name"] if count >= 1 else "???"
+		var display_name: String = _get_facility_text(target_item, "name") if count >= 1 else "???"
 		var boost_mult := _get_tp_boost_multiplier()
 		var unit_tps: float = target_item["tps"] * boost_mult
 		var total_tps := unit_tps * float(count)
@@ -1950,7 +2441,7 @@ func _update_shop_tooltip() -> void:
 		_shop_tooltip.set_data(
 			icon_tex,
 			display_name,
-			"所持数: %s" % _format_int(count),
+			_get_ui_text("owned_fmt", "所持数: %s") % _format_int(count),
 			"%s" % cost_text,
 			affordable,
 			"%s TP/s" % _format_float(unit_tps, 1),
@@ -1970,14 +2461,14 @@ func _update_shop_tooltip() -> void:
 		var purchased: bool = false if is_rep else target_res["purchased"]
 		var cost := _get_research_cost(target_res)
 		var affordable := (not purchased) and (_debug_ignore_cost or (_tp >= cost))
-		var price_text := "完了" if purchased else "%s TP" % _format_tp(cost)
+		var price_text := _get_ui_text("purchased_label", "完了") if purchased else "%s TP" % _format_tp(cost)
 		_shop_tooltip.set_research_data(
 			icon_tex,
 			_get_research_display_name(target_res),
 			price_text,
 			purchased,
 			affordable,
-			target_res["desc"]
+			_get_research_text(target_res, "desc")
 		)
 		_position_tooltip(false)
 	else:
@@ -2027,9 +2518,17 @@ func _refresh_ui() -> void:
 	_click_button.click_amount = _get_click_gain()
 
 	_update_remaining_time_labels(_remaining_seconds)
-	_speed_label.text = "進行速度 x%s" % _format_double(_experiment_speed)
+	_speed_label.text = "%s%s" % [_get_ui_text("speed_prefix", "進行速度 x"), _format_double(_experiment_speed)]
 
 	_update_bulk_buy_buttons()
+	var fac_scroll := _facility_list.get_parent() as ScrollContainer if _facility_list != null else null
+	var was_fac_at_bottom := false
+	if fac_scroll != null:
+		var fvbar := fac_scroll.get_v_scroll_bar()
+		if fvbar != null:
+			was_fac_at_bottom = fvbar.value >= maxf(0.0, fvbar.max_value - fvbar.page - 6.0)
+	var any_fac_newly_unlocked := false
+
 	var phase_idx := _get_current_phase_index()
 	for i in range(_facilities.size()):
 		var item: Dictionary = _facilities[i]
@@ -2038,9 +2537,11 @@ func _refresh_ui() -> void:
 		var count: int = item["count"]
 		var min_phase: int = int(item.get("min_phase", 0))
 		var phase_first: bool = item.get("phase_first", false)
-		var unlocked := (phase_idx >= min_phase) and (phase_first or (i == 0) or (int(_facilities[i - 1]["count"]) >= 1))
+		var unlocked := (phase_idx >= min_phase) and (phase_first or (i == 0) or (int(_facilities[i - 1]["count"]) >= 3))
+		if unlocked and not node.visible:
+			any_fac_newly_unlocked = true
 		node.visible = unlocked
-		node.set_title_text(item["name"] if count >= 1 else "???")
+		node.set_title_text(_get_facility_text(item, "name") if count >= 1 else "???")
 		node.update_state(
 			str(buy_info["cost_text"]),
 			_format_int(count),
@@ -2049,6 +2550,9 @@ func _refresh_ui() -> void:
 		_pitch_drop_3d.set_facility_count(item["id"], count)
 		_supernova_3d.set_facility_count(item["id"], count)
 		_black_hole_3d.set_facility_count(item["id"], count)
+
+	if any_fac_newly_unlocked and was_fac_at_bottom and not _is_loading_state and fac_scroll != null:
+		_scroll_facility_to_bottom_after_frame(fac_scroll)
 
 	var all_phase0_facilities_owned: bool = _are_phase0_facilities_owned()
 
@@ -2067,7 +2571,7 @@ func _refresh_ui() -> void:
 			_research_list.move_child(node, 0)
 		node.set_title_text(_get_research_display_name(item))
 		node.update_state(
-			"完了" if purchased else "%s TP" % _format_tp(cost),
+			_get_ui_text("purchased_label", "完了") if purchased else "%s TP" % _format_tp(cost),
 			"",
 			(not purchased) and (_debug_ignore_cost or (_tp >= cost))
 		)
@@ -2089,46 +2593,31 @@ func _on_debug_dialogue_test_pressed() -> void:
 func _try_trigger_facility_dialogue(item_id: String, count: int) -> void:
 	if count < 3:
 		return
-	const FACILITY_DIALOGUES := {
-		"solar_probe": [
-			"なぜ宇宙の終わりなどを見届ける必要があるのか、疑問に思っているだろう。",
-			"実は、世界が滅びる前に我々人類は時間加速の試作機を用い深宇宙の果てまで観測を行ったのだが、生命の兆しは一つも見つからなかったのだ。",
-			"そこで明らかになったことがある。生命というものは、偶然の化学反応から自然に生まれるわけではないということだ。",
-		],
-		"space_telescope": [
-			"生命の誕生には、物質を複雑に組み上げる超高密度の『ネゲントロピー(負のエントロピー)』が不可欠となる。",
-			"だが、そのエネルギーは宇宙を生み出した『原初の特異点』の至近距離にしか存在し得ない。",
-			"つまり地球は、前の宇宙の観測者が落とした特異点のすぐ隣に生まれた、唯一の惑星だったのだ。",
-		],
-		"deep_space_probe": [
-			"誰かが次の特異点を落とさなければ、この宇宙は二度と生命が生まれない死んだ空間のままとなる。",
-			"そして新たな特異点を生み出すには、古い宇宙のエネルギーがすべて拡散し、何もかもが均一になった『熱的死』――完全な一様の空間が必要なのだ。",
-			"だからこそ、我々が宇宙の終わりを見届ける。すべてが平らになった虚無に新たな特異点を刻み、次の地平へ『生命の雫』を落とすために。",
-		],
-		"penrose_gen": [
-			"ブラックホールは永遠に消えない天体だと思われがちだが、実際には『ホーキング放射』という現象によって少しずつ質量を失い、やがて蒸発する。",
-			"本来であれば 10^100 年もの歳月を要する現象だ。だが我々には加速装置がある、恐れることはない。",
-		],
-		"time_machine": [
-			"かつてこの巨体が飲み込んだ無数の星々も、そこにあった複雑な構造や記憶も、ホーキング放射とともに微細な熱へと姿を変えていく。",
-			"宇宙のあらゆる『情報』がほどけ、ただの均一なエネルギーへと薄く還元されていく過程だ。",
-		],
-		"vacuum_pump": [
-			"目の前のブラックホールは、この宇宙に残された最後の『エネルギーの偏り』だ。",
-			"それが消え去れば、空間のすべてが等しく冷え切り、変化そのものが失われた『熱的死』が完成する。",
-			"すべてが平らにならされた虚無へ、最後の1滴を落とす瞬間が近づいているぞ。",
-		],
-	}
-	if not FACILITY_DIALOGUES.has(item_id):
+	if item_id == "hourglass":
+		if not _intro_click_dialogue_shown and _get_current_phase_index() == 0:
+			_intro_click_dialogue_shown = true
+			_stop_click_intro_highlight()
+			_enqueue_dialogue(_get_dialogue_lines("fac_hourglass"), func() -> void:
+				_reveal_experiment_assignment(_get_goal_text(str(EXPERIMENTS[0]["id"])))
+			)
+		return
+	const DIALOGUE_FACILITY_IDS := [
+		"sundial",
+		"orrery",
+		"solar_probe",
+		"space_telescope",
+		"deep_space_probe",
+		"penrose_gen",
+		"time_machine",
+		"vacuum_pump",
+	]
+	if not DIALOGUE_FACILITY_IDS.has(item_id):
 		return
 	var key := "fac_%s_3" % item_id
 	if _triggered_dialogues.has(key):
 		return
 	_triggered_dialogues[key] = true
-	var raw_lines: Array = FACILITY_DIALOGUES[item_id]
-	var lines: Array[String] = []
-	for line in raw_lines:
-		lines.append(str(line))
+	var lines := _get_dialogue_lines("fac_%s" % item_id)
 	_enqueue_dialogue(lines)
 
 
@@ -2170,7 +2659,7 @@ func _get_attention_target_rect(target: Control) -> Rect2:
 	return target.get_global_rect()
 
 
-func _spawn_attention_frame(target: Control) -> ReferenceRect:
+func _spawn_attention_frame(target: Control, parent_clip: Control = null) -> ReferenceRect:
 	if target == null:
 		return null
 	var rect := _get_attention_target_rect(target)
@@ -2181,11 +2670,16 @@ func _spawn_attention_frame(target: Control) -> ReferenceRect:
 	frame.border_color = Color(0.24, 0.96, 0.68, 1.0)
 	frame.border_width = 3.0
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.z_index = 40
+	if parent_clip != null:
+		frame.z_index = 0
+		rect.position -= parent_clip.global_position
+		parent_clip.add_child(frame)
+	else:
+		frame.z_index = 40
+		add_child(frame)
 	frame.position = rect.position - Vector2(14.0, 14.0)
 	frame.size = rect.size + Vector2(28.0, 28.0)
 	frame.modulate.a = 0.0
-	add_child(frame)
 	return frame
 
 
@@ -2222,6 +2716,11 @@ func _spawn_flavor_attention_highlight() -> void:
 		if _flavor_highlight_frame == frame:
 			_flavor_highlight_frame = null
 	)
+	var sfx_tw := create_tween()
+	sfx_tw.tween_interval(0.08)
+	sfx_tw.tween_callback(_play_flavor_alert_sfx)
+	sfx_tw.tween_interval(0.78)
+	sfx_tw.tween_callback(_play_flavor_alert_sfx)
 
 
 func _start_click_intro_highlight() -> void:
@@ -2326,14 +2825,30 @@ func _start_dialogue_line(text: String) -> void:
 	_dialogue_full_text = text
 	_dialogue_full_length = text.length()
 	_dialogue_last_vis_chars = 0
-	_dialogue_type_duration = float(_dialogue_full_length) * DIALOGUE_CHAR_INTERVAL
-	var buffer_duration := maxf(1.1, 0.7 + float(_dialogue_full_length) * 0.035)
+	_dialogue_char_times.resize(_dialogue_full_length)
+	var acc := 0.0
+	for i in range(_dialogue_full_length):
+		_dialogue_char_times[i] = acc
+		var ch := text[i]
+		acc += DIALOGUE_CHAR_INTERVAL
+		if i < _dialogue_full_length - 1:
+			var next_ch := text[i + 1]
+			if ch in ["。", ".", "？", "！", "?", "!"] and next_ch != ch:
+				acc += 0.38
+			elif ch in ["：", ":", "」", "』", "）", ")", "]"]:
+				acc += 0.16
+			elif ch in ["、", ","]:
+				acc += 0.06
+			elif ch in ["…", "―", "—"]:
+				acc += 0.08
+	_dialogue_type_duration = acc
+	var buffer_duration := maxf(1.2, 0.75 + float(_dialogue_full_length) * 0.035)
 	_dialogue_line_duration = _dialogue_type_duration + buffer_duration
 	_dialogue_body_label = _append_flavor(text, true)
 	if _dialogue_timer_bar != null:
 		_dialogue_timer_bar.visible = true
 		_dialogue_timer_bar.value = 0.0
-	if text == "[RESEARCH UNLOCKED] ネゲントロピー圧縮炉":
+	if text == "[RESEARCH UNLOCKED] ネゲントロピー圧縮炉" or text == "[RESEARCH UNLOCKED] Negentropy Compressor":
 		_negentropy_research_unlocked = true
 		_refresh_ui()
 		var res_scroll := _research_list.get_parent() as ScrollContainer
@@ -2358,7 +2873,9 @@ func _update_dialogue_sequence(delta: float) -> void:
 	_dialogue_line_elapsed += delta
 	if _dialogue_body_label != null and is_instance_valid(_dialogue_body_label):
 		if _dialogue_type_duration > 0.001 and _dialogue_line_elapsed < _dialogue_type_duration:
-			var vis := clampi(int(floor(_dialogue_line_elapsed / _dialogue_type_duration * float(_dialogue_full_length))), 0, _dialogue_full_length)
+			var vis := _dialogue_last_vis_chars
+			while vis < _dialogue_full_length and _dialogue_line_elapsed >= _dialogue_char_times[vis]:
+				vis += 1
 			_dialogue_body_label.visible_characters = vis
 			if vis > _dialogue_last_vis_chars:
 				_dialogue_last_vis_chars = vis
@@ -2380,7 +2897,7 @@ func _update_dialogue_sequence(delta: float) -> void:
 			_start_dialogue_line(next_line)
 		else:
 			_dialogue_active = false
-			var skip_sep := _dialogue_on_finished == Callable(self, "_append_final_safety_button_to_log")
+			var skip_sep := _dialogue_on_finished == Callable(self, "_append_final_safety_button_to_log") or _dialogue_on_finished == Callable(self, "_schedule_pitch_drop_exit_button") or _dialogue_on_finished == Callable(self, "_schedule_supernova_warp_button") or _dialogue_on_finished == Callable(self, "_on_phase2_part1_dialogue_finished")
 			if not skip_sep:
 				_append_flavor_separator()
 			if _dialogue_timer_bar != null:
@@ -2392,19 +2909,78 @@ func _update_dialogue_sequence(delta: float) -> void:
 				cb.call()
 
 
+func _setup_audio_buses() -> void:
+	for bus_name in [&"BGM", &"SFX", &"Cinematic"]:
+		if AudioServer.get_bus_index(bus_name) == -1:
+			var idx := AudioServer.bus_count
+			AudioServer.add_bus(idx)
+			AudioServer.set_bus_name(idx, bus_name)
+			AudioServer.set_bus_send(idx, &"Master")
+
+
+func _apply_bus_volume(bus_name: StringName, percent: float) -> void:
+	var idx := AudioServer.get_bus_index(bus_name)
+	if idx == -1:
+		return
+	var clamped := clampf(percent, 0.0, 100.0)
+	if clamped <= 0.01:
+		AudioServer.set_bus_mute(idx, true)
+	else:
+		AudioServer.set_bus_mute(idx, false)
+		AudioServer.set_bus_volume_db(idx, linear_to_db(clamped / 100.0))
+
+
 func _setup_space_bgm() -> void:
-	_bgm_player = AudioStreamPlayer.new()
-	_bgm_player.volume_db = -80.0
-	add_child(_bgm_player)
-	_play_phase_bgm("pitch_drop", 1.8)
+	if Engine.has_meta("persistent_bgm_player"):
+		var adopted := Engine.get_meta("persistent_bgm_player") as AudioStreamPlayer
+		Engine.remove_meta("persistent_bgm_player")
+		var adopted_id := str(Engine.get_meta("persistent_bgm_id", ""))
+		Engine.remove_meta("persistent_bgm_id")
+		if adopted != null and is_instance_valid(adopted):
+			var p := adopted.get_parent()
+			if p != null:
+				p.remove_child(adopted)
+			_bgm_player = adopted
+			_bgm_stream = adopted.stream
+			_current_bgm_id = adopted_id
+			add_child(_bgm_player)
+	if _bgm_player == null:
+		_bgm_player = AudioStreamPlayer.new()
+		_bgm_player.bus = &"BGM"
+		_bgm_player.volume_db = -80.0
+		_bgm_stream = _load_phase_bgm_stream("pitch_drop")
+		if _bgm_stream != null:
+			_bgm_player.stream = _bgm_stream
+		add_child(_bgm_player)
+	_warp_sfx_stream = load("res://assets/audio/sfx/warp_sound.mp3") as AudioStream
+	if _warp_sfx_stream != null:
+		_warp_sfx_player = AudioStreamPlayer.new()
+		_warp_sfx_player.bus = &"Cinematic"
+		_warp_sfx_player.stream = _warp_sfx_stream
+		_warp_sfx_player.volume_db = -80.0
+		add_child(_warp_sfx_player)
+	_warp_brownnoise_stream = load("res://assets/audio/bgm/brownnoise.mp3") as AudioStream
+	if _warp_brownnoise_stream != null:
+		if _warp_brownnoise_stream is AudioStreamMP3:
+			(_warp_brownnoise_stream as AudioStreamMP3).loop = true
+		_warp_brownnoise_player = AudioStreamPlayer.new()
+		_warp_brownnoise_player.bus = &"Cinematic"
+		_warp_brownnoise_player.stream = _warp_brownnoise_stream
+		_warp_brownnoise_player.volume_db = -80.0
+		add_child(_warp_brownnoise_player)
 
 
 func _play_phase_bgm(phase_id: String, fade_time: float = 1.8) -> void:
 	if _bgm_player == null:
 		return
+	if _current_bgm_id == phase_id and _bgm_player.playing:
+		if _bgm_player.volume_db < -6.5:
+			_set_bgm_muted(false, 0.3)
+		return
 	var stream := _load_phase_bgm_stream(phase_id)
 	if stream == null:
 		return
+	_current_bgm_id = phase_id
 	_bgm_stream = stream
 	_bgm_player.stream = stream
 	_bgm_player.volume_db = -80.0
@@ -2432,7 +3008,9 @@ func _crossfade_to_phase_bgm(phase_id: String, fade_out_time: float = 4.0, fade_
 				old_player.stop()
 				old_player.queue_free()
 		)
+	_current_bgm_id = phase_id
 	_bgm_player = AudioStreamPlayer.new()
+	_bgm_player.bus = &"BGM"
 	_bgm_player.volume_db = -80.0
 	_bgm_stream = stream
 	_bgm_player.stream = stream
@@ -2614,6 +3192,7 @@ func _generate_space_bgm_loop() -> AudioStreamWAV:
 
 func _setup_ambient_brown_noise() -> void:
 	_ambient_brown_player = AudioStreamPlayer.new()
+	_ambient_brown_player.bus = &"Cinematic"
 	_ambient_brown_player.volume_db = -1.0
 	_ambient_brown_stream = _generate_brown_noise_loop()
 	_ambient_brown_player.stream = _ambient_brown_stream
@@ -2695,8 +3274,85 @@ func _generate_brown_noise_loop() -> AudioStreamWAV:
 	return wav
 
 
+func _setup_purchase_audio() -> void:
+	_facility_buy_player = AudioStreamPlayer.new()
+	_facility_buy_player.bus = &"SFX"
+	_facility_buy_player.volume_db = -11.0
+	_facility_buy_player.stream = _generate_facility_buy_sfx()
+	add_child(_facility_buy_player)
+
+	_flavor_alert_player = AudioStreamPlayer.new()
+	_flavor_alert_player.bus = &"SFX"
+	_flavor_alert_player.volume_db = -8.0
+	_flavor_alert_player.stream = _generate_flavor_alert_sfx()
+	add_child(_flavor_alert_player)
+
+
+func _generate_flavor_alert_sfx() -> AudioStreamWAV:
+	var sample_rate := 44100
+	var duration := 0.26
+	var sample_count := int(sample_rate * duration)
+	var data := PackedByteArray()
+	data.resize(sample_count * 2)
+
+	var phase := 0.0
+	for i in range(sample_count):
+		var t := float(i) / float(sample_rate)
+		var attack := smoothstep(0.0, 0.012, t)
+		var tail := 1.0 - smoothstep(0.18, duration, t)
+		var env := exp(-t * 11.5) * attack * tail
+		var f := lerpf(465.0, 435.0, minf(1.0, t / 0.025))
+		phase += TAU * f / float(sample_rate)
+		var tone := (sin(phase) * 0.68 + sin(phase * 2.0) * 0.18 + sin(phase * 3.0) * 0.06) * env
+		var sample := clampf(tone, -1.0, 1.0)
+		data.encode_s16(i * 2, int(round(sample * 32767.0)))
+
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = sample_rate
+	wav.stereo = false
+	wav.data = data
+	return wav
+
+
+func _play_flavor_alert_sfx() -> void:
+	if _flavor_alert_player != null:
+		_flavor_alert_player.play()
+
+
+func _generate_facility_buy_sfx() -> AudioStreamWAV:
+	var sample_rate := 44100
+	var duration := 0.095
+	var sample_count := int(sample_rate * duration)
+	var data := PackedByteArray()
+	data.resize(sample_count * 2)
+
+	for i in range(sample_count):
+		var t := float(i) / float(sample_rate)
+		var attack := minf(1.0, t / 0.002)
+		var freq := 520.0 if t < 0.028 else 780.0
+		var env := exp(-t * 28.0)
+		var click := exp(-t * 260.0) * 0.28 * sin(TAU * 1150.0 * t)
+		var tone := (sin(TAU * freq * t) * 0.55 + sin(TAU * freq * 2.0 * t) * 0.14) * env
+		var sample := clampf((tone + click) * attack, -1.0, 1.0)
+		data.encode_s16(i * 2, int(round(sample * 32767.0)))
+
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = sample_rate
+	wav.stereo = false
+	wav.data = data
+	return wav
+
+
+func _play_facility_buy_sfx() -> void:
+	if _facility_buy_player != null:
+		_facility_buy_player.play()
+
+
 func _setup_dialogue_type_audio() -> void:
 	_dialogue_type_player = AudioStreamPlayer.new()
+	_dialogue_type_player.bus = &"SFX"
 	_dialogue_type_player.volume_db = -10.0
 	_dialogue_type_stream = _generate_dialogue_type_sfx()
 	_dialogue_type_player.stream = _dialogue_type_stream
@@ -2779,6 +3435,8 @@ func _ensure_flavor_cursor() -> void:
 
 func _clear_flavor_log() -> void:
 	_dialogue_body_label = null
+	_saved_log_entries.clear()
+	_pending_action_button = ""
 	if _flavor_list == null:
 		return
 	for child in _flavor_list.get_children():
@@ -2793,18 +3451,42 @@ func _clear_flavor_log() -> void:
 
 func _on_flavor_new_log_pressed() -> void:
 	_scroll_flavor_to_bottom()
-	if _flavor_new_log_btn != null:
-		_flavor_new_log_btn.visible = false
+	_update_flavor_new_log_btn_visibility.call_deferred()
 
 
 func _on_flavor_scroll_changed(_val: float) -> void:
-	if _flavor_new_log_btn != null and _flavor_new_log_btn.visible and _is_flavor_at_bottom():
-		_flavor_new_log_btn.visible = false
+	_update_flavor_new_log_btn_visibility()
 
 
 func _on_flavor_vbar_changed() -> void:
 	if _pending_auto_scroll:
 		_scroll_flavor_to_bottom()
+	_update_flavor_new_log_btn_visibility.call_deferred()
+
+
+func _get_active_log_action_button() -> Button:
+	for btn in [_exit_door_button, _warp_prepare_button, _safety_release_button]:
+		if btn != null and is_instance_valid(btn) and btn.visible and not btn.disabled:
+			return btn
+	return null
+
+
+func _is_log_action_button_visible_in_scroll() -> bool:
+	var btn := _get_active_log_action_button()
+	if btn == null or _flavor_scroll == null:
+		return true
+	var scroll_rect := _flavor_scroll.get_global_rect()
+	var btn_rect := btn.get_global_rect()
+	return btn_rect.position.y >= scroll_rect.position.y - 2.0 and btn_rect.end.y <= scroll_rect.end.y + 2.0
+
+
+func _update_flavor_new_log_btn_visibility() -> void:
+	if _flavor_new_log_btn == null:
+		return
+	if _get_active_log_action_button() != null and not _is_log_action_button_visible_in_scroll():
+		_flavor_new_log_btn.visible = true
+	elif _is_flavor_at_bottom():
+		_flavor_new_log_btn.visible = false
 
 
 func _is_flavor_at_bottom() -> bool:
@@ -2825,18 +3507,33 @@ func _scroll_flavor_to_bottom() -> void:
 			_flavor_scroll.scroll_vertical = int(vbar.max_value)
 
 
+func _scroll_facility_to_bottom_after_frame(fac_scroll: ScrollContainer) -> void:
+	if fac_scroll == null or not is_inside_tree():
+		return
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if is_instance_valid(fac_scroll):
+		var fvbar := fac_scroll.get_v_scroll_bar()
+		if fvbar != null:
+			fac_scroll.scroll_vertical = int(fvbar.max_value)
+
+
 func _scroll_flavor_to_bottom_after_frame(token: int = -1) -> void:
 	_scroll_flavor_to_bottom()
 	if is_inside_tree():
-		await get_tree().process_frame
-		_scroll_flavor_to_bottom()
+		for _f in range(4):
+			await get_tree().process_frame
+			_scroll_flavor_to_bottom()
 	if token == -1 or _auto_scroll_token == token:
 		_pending_auto_scroll = false
+	_update_flavor_new_log_btn_visibility()
 
 
-func _append_flavor_separator() -> void:
+func _append_flavor_separator(record_log: bool = true) -> void:
 	if _flavor_list == null:
 		return
+	if record_log and not _is_loading_state:
+		_saved_log_entries.append({"type": "sep"})
 	var should_scroll := _is_flavor_at_bottom()
 	var wrapper := Control.new()
 	wrapper.clip_contents = true
@@ -2865,9 +3562,16 @@ func _append_flavor_separator() -> void:
 		tw.chain().tween_callback(_scroll_flavor_to_bottom)
 
 
-func _append_flavor(text: String, typewriter: bool = false) -> Label:
+func _format_flavor_bbcode(raw_text: String) -> String:
+	var escaped := raw_text.replace("[", "[lb]")
+	return escaped.replace("i", "[font=res://resources/wide_i_font.tres]i[/font]")
+
+
+func _append_flavor(text: String, typewriter: bool = false, record_log: bool = true) -> RichTextLabel:
 	if _flavor_list == null or text.is_empty():
 		return null
+	if record_log and not _is_loading_state:
+		_saved_log_entries.append({"type": "text", "text": text})
 	var should_scroll := _is_flavor_at_bottom()
 	var row := HBoxContainer.new()
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2875,28 +3579,30 @@ func _append_flavor(text: String, typewriter: bool = false) -> Label:
 
 	var prompt := _create_prompt_label()
 
-	var body := Label.new()
-	body.text = text
-	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	body.size_flags_vertical = Control.SIZE_FILL
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.add_theme_font_override("font", BOLD_FONT)
-	body.add_theme_font_size_override("font_size", 19)
-	body.add_theme_constant_override("line_spacing", -2)
-	body.add_theme_color_override("font_color", Color(0.756863, 0.788235, 0.831373, 1.0))
+	var formatted_bbcode := _format_flavor_bbcode(text)
+	var make_flavor_rtl := func(fit_h: bool) -> RichTextLabel:
+		var rtl := RichTextLabel.new()
+		rtl.bbcode_enabled = true
+		rtl.fit_content = fit_h
+		rtl.scroll_active = false
+		rtl.selection_enabled = false
+		rtl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rtl.text = formatted_bbcode
+		rtl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rtl.size_flags_vertical = Control.SIZE_FILL
+		rtl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		rtl.add_theme_font_override("normal_font", BOLD_FONT)
+		rtl.add_theme_font_size_override("normal_font_size", 19)
+		rtl.add_theme_constant_override("line_separation", -2)
+		rtl.add_theme_color_override("default_color", Color(0.756863, 0.788235, 0.831373, 1.0))
+		return rtl
 
+	var body: RichTextLabel
 	if typewriter:
-		body.visible_characters = 0
-		var sizer := Label.new()
-		sizer.text = text
-		sizer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		sizer.size_flags_vertical = Control.SIZE_FILL
-		sizer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		sizer.add_theme_font_override("font", BOLD_FONT)
-		sizer.add_theme_font_size_override("font_size", 19)
-		sizer.add_theme_constant_override("line_spacing", -2)
+		var sizer: RichTextLabel = make_flavor_rtl.call(true)
 		sizer.modulate.a = 0.0
-		sizer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		body = make_flavor_rtl.call(false)
+		body.visible_characters = 0
 
 		var body_stack := PanelContainer.new()
 		body_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2906,6 +3612,7 @@ func _append_flavor(text: String, typewriter: bool = false) -> Label:
 		row.add_child(prompt)
 		row.add_child(body_stack)
 	else:
+		body = make_flavor_rtl.call(true)
 		row.add_child(prompt)
 		row.add_child(body)
 	var scroll_token := -1
@@ -2922,6 +3629,67 @@ func _append_flavor(text: String, typewriter: bool = false) -> Label:
 	return body
 
 
+func _get_min_infty_tail_segments() -> int:
+	var start_x := _remaining_value_label.global_position.x if _remaining_value_label != null else 0.0
+	var vp_w := get_viewport_rect().size.x if is_inside_tree() else 1920.0
+	var screen_rem_w := maxf(vp_w - start_x, 960.0)
+	var seg_count := 12
+	while seg_count < 32:
+		var tail_preview := "NaN"
+		for _s in range(seg_count - 1):
+			tail_preview += ":NaN"
+		var full_preview := "NaN Years NaN days " + tail_preview
+		if BOLD_FONT.get_string_size(full_preview, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x >= screen_rem_w + 420.0:
+			break
+		seg_count += 1
+	return maxi(seg_count, 16)
+
+
+func _build_default_infty_text(seg_count: int) -> String:
+	var tail := PackedStringArray()
+	for _i in range(maxi(seg_count, 16)):
+		tail.append("Infty")
+	return "Infty [font_size=31][color=#7d8590]Years[/color][/font_size] Infty [font_size=31][color=#7d8590]days[/color][/font_size] %s" % ":".join(tail)
+
+
+func _update_infty_flicker(delta: float) -> void:
+	if _infty_overflow_label == null or not _infty_overflow_label.visible or _remaining_value_label == null:
+		return
+	_infty_flicker_timer += delta
+	if _infty_flicker_timer < _infty_flicker_next:
+		return
+	_infty_flicker_timer = 0.0
+	_infty_flicker_next = randf_range(0.07, 0.18)
+
+	var pick_tok := func() -> String:
+		if randf() < 0.84:
+			return "Infty"
+		var w := INFTY_GLITCH_WORDS[randi() % INFTY_GLITCH_WORDS.size()]
+		var roll := randf()
+		if roll < 0.35:
+			return "[color=#ff7b4a]%s[/color]" % w
+		elif roll < 0.65:
+			return "[color=#4de8a8]%s[/color]" % w
+		return "[color=#8b949e]%s[/color]" % w
+
+	var y_tok: String = pick_tok.call()
+	var d_tok: String = pick_tok.call()
+	var tail_toks: PackedStringArray = PackedStringArray()
+	var count := maxi(_infty_flicker_seg_count, _get_min_infty_tail_segments())
+	for _i in range(count):
+		tail_toks.append(pick_tok.call())
+	_infty_overflow_label.text = "%s [font_size=31][color=#7d8590]Years[/color][/font_size] %s [font_size=31][color=#7d8590]days[/color][/font_size] %s" % [
+		y_tok,
+		d_tok,
+		":".join(tail_toks),
+	]
+	var base_pos := _remaining_value_label.global_position
+	if randf() < 0.18:
+		_infty_overflow_label.global_position = base_pos + Vector2(randf_range(-2.5, 2.5), randf_range(-1.5, 1.5))
+	else:
+		_infty_overflow_label.global_position = base_pos
+
+
 func _update_remaining_time_labels(seconds: float) -> void:
 	if _assignment_typing:
 		if _infty_overflow_label != null and _infty_overflow_label.visible and _remaining_value_label != null:
@@ -2929,15 +3697,20 @@ func _update_remaining_time_labels(seconds: float) -> void:
 		return
 	if _final_infty_assigned:
 		if _infty_overflow_label != null:
-			_infty_overflow_label.global_position = _remaining_value_label.global_position
-			_infty_overflow_label.text = _final_infty_text
-			_infty_overflow_label.visible = true
+			if not _infty_overflow_label.visible or _infty_overflow_label.text.is_empty():
+				_infty_overflow_label.global_position = _remaining_value_label.global_position
+				_infty_overflow_label.text = _final_infty_text
+				_infty_overflow_label.visible = true
+			if _infty_overflow_label.material is ShaderMaterial:
+				(_infty_overflow_label.material as ShaderMaterial).set_shader_parameter("glitch_amount", 1.0)
 			_remaining_value_label.text = ""
 		else:
 			_remaining_value_label.text = _final_infty_text
 		return
 	if _infty_overflow_label != null:
 		_infty_overflow_label.visible = false
+		if _infty_overflow_label.material is ShaderMaterial:
+			(_infty_overflow_label.material as ShaderMaterial).set_shader_parameter("glitch_amount", 0.0)
 	if not _experiment_assigned:
 		_remaining_value_label.text = "-- [font_size=31][color=#7d8590]Years[/color][/font_size] -- [font_size=31][color=#7d8590]days[/color][/font_size] --:--:--"
 		return
@@ -3027,7 +3800,7 @@ func _format_float(value: float, decimals: int) -> String:
 
 
 func _get_chrome_nodes() -> Array[Control]:
-	return [_left_panel, _right_panel, _top_chrome_panel, _h_sep_top, _h_sep_bottom, _bottom_chrome_panel]
+	return [_left_panel, _right_panel, _top_chrome_panel, _h_sep_top, _bottom_chrome_panel]
 
 
 func _set_ui_hidden_vignette(val: float) -> void:
@@ -3156,7 +3929,11 @@ func _run_orange_wipe(wipe_rect: ColorRect, area_pos: Vector2, area_size: Vector
 	)
 
 
-func _reveal_experiment_assignment(goal_text: String, final_infty_mode: bool = false) -> void:
+func _reveal_top_goal_only(goal_text: String, on_done: Callable = Callable()) -> void:
+	_reveal_experiment_assignment(goal_text, false, true, on_done)
+
+
+func _reveal_experiment_assignment(goal_text: String, final_infty_mode: bool = false, top_only: bool = false, on_done: Callable = Callable()) -> void:
 	if _assign_type_tween != null and _assign_type_tween.is_running():
 		_assign_type_tween.kill()
 	_assign_type_tween = null
@@ -3178,10 +3955,10 @@ func _reveal_experiment_assignment(goal_text: String, final_infty_mode: bool = f
 			)
 			h_tw.tween_interval(0.25)
 			h_tw.tween_callback(func() -> void:
-				_start_assignment_typing(goal_text, final_infty_mode)
+				_start_assignment_typing(goal_text, final_infty_mode, top_only, on_done)
 			)
 			return
-	_start_assignment_typing(goal_text, final_infty_mode)
+	_start_assignment_typing(goal_text, final_infty_mode, top_only, on_done)
 
 
 func _stop_top_highlight() -> void:
@@ -3193,52 +3970,54 @@ func _stop_top_highlight() -> void:
 	_top_highlight_frame = null
 
 
-func _start_assignment_typing(goal_text: String, final_infty_mode: bool = false) -> void:
+func _start_assignment_typing(goal_text: String, final_infty_mode: bool = false, top_only: bool = false, on_done: Callable = Callable()) -> void:
 	if _assign_type_tween != null and _assign_type_tween.is_running():
 		_assign_type_tween.kill()
 	_assign_type_tween = null
 	_assignment_typing = true
 
-	var goal_body := goal_text.trim_prefix("目標：")
-	if _goal_label != null:
-		_goal_label.text = "目標：ーー"
+	var goal_prefix := _get_ui_text("goal_prefix", "目標：")
+	var goal_body := goal_text.trim_prefix(goal_prefix)
+	if goal_body == goal_text:
+		goal_body = goal_text.trim_prefix("目標：").trim_prefix("GOAL: ").trim_prefix("TASK: ")
+	var current_body := _goal_label.text.trim_prefix(goal_prefix) if _goal_label != null else "ーー"
+	if _goal_label != null and current_body == _goal_label.text:
+		current_body = _goal_label.text.trim_prefix("目標：").trim_prefix("GOAL: ").trim_prefix("TASK: ")
+	if current_body.is_empty():
+		current_body = "ーー"
+		if _goal_label != null:
+			_goal_label.text = _get_ui_text("goal_default", "目標：ーー")
 	_assign_type_tween = create_tween()
-	_assign_type_tween.tween_interval(0.095)
-	_assign_type_tween.tween_callback(func() -> void:
-		if _goal_label != null:
-			_goal_label.text = "目標：ー"
-		_play_dialogue_type_sfx(-1)
-	)
-	_assign_type_tween.tween_interval(0.095)
-	_assign_type_tween.tween_callback(func() -> void:
-		if _goal_label != null:
-			_goal_label.text = "目標："
-		_play_dialogue_type_sfx(-1)
-	)
+	var erase_step_sec := 0.095 if current_body.length() <= 2 else 0.045
+	for rem_len in range(current_body.length() - 1, -1, -1):
+		var target_sub := current_body.substr(0, rem_len)
+		_assign_type_tween.tween_interval(erase_step_sec)
+		_assign_type_tween.tween_callback(func() -> void:
+			if _goal_label != null:
+				_goal_label.text = goal_prefix + target_sub
+			_play_dialogue_type_sfx(-1)
+		)
 	_assign_type_tween.tween_interval(0.28)
 	for i in range(1, goal_body.length() + 1):
 		var step_i := i
 		_assign_type_tween.tween_interval(0.095)
 		_assign_type_tween.tween_callback(func() -> void:
 			if _goal_label != null:
-				_goal_label.text = "目標：" + goal_body.substr(0, step_i)
+				_goal_label.text = goal_prefix + goal_body.substr(0, step_i)
 			_play_dialogue_type_sfx(-1)
 		)
+	if top_only:
+		_assign_type_tween.tween_callback(func() -> void:
+			_assignment_typing = false
+			if on_done.is_valid():
+				on_done.call()
+		)
+		return
 	_assign_type_tween.tween_interval(0.55)
 
 	if final_infty_mode:
 		var seg_word := "Infty"
-		var start_x := _remaining_value_label.global_position.x if _remaining_value_label != null else 0.0
-		var screen_rem_w := maxf(get_viewport_rect().size.x - start_x, 800.0)
-		var seg_count := 3
-		while seg_count < 24:
-			var tail_preview := "Infty"
-			for _s in range(seg_count - 1):
-				tail_preview += ":Infty"
-			var full_preview := "Infty Years Infty days " + tail_preview
-			if BOLD_FONT.get_string_size(full_preview, HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x >= screen_rem_w + 180.0:
-				break
-			seg_count += 1
+		var seg_count := _get_min_infty_tail_segments()
 
 		_assign_type_tween.tween_callback(func() -> void:
 			if _infty_overflow_label != null and _remaining_value_label != null:
@@ -3321,8 +4100,10 @@ func _start_assignment_typing(goal_text: String, final_infty_mode: bool = false)
 					_play_dialogue_type_sfx(-1, db_off)
 			)
 		var built_final := "Infty [font_size=31][color=#7d8590]Years[/color][/font_size] Infty [font_size=31][color=#7d8590]days[/color][/font_size] %s" % final_tail_str
+		var final_seg_count := seg_count
 		_assign_type_tween.tween_callback(func() -> void:
 			_assignment_typing = false
+			_infty_flicker_seg_count = final_seg_count
 			_final_infty_text = built_final
 			_final_infty_assigned = true
 			_refresh_ui()
@@ -3394,6 +4175,12 @@ func _reset_report_complete_ui() -> void:
 		_report_complete_row.visible = false
 	if _bottom_completed_label != null:
 		_bottom_completed_label.visible = false
+	if _bottom_action_row != null:
+		_bottom_action_row.visible = false
+		_bottom_action_row.modulate.a = 1.0
+	if _bottom_action_button != null:
+		_bottom_action_button.disabled = false
+	_bottom_action_callback = Callable()
 	if _goal_label != null:
 		_goal_label.modulate = Color(1.0, 1.0, 1.0, 1.0)
 	if _experiment_progress != null:
@@ -3496,7 +4283,7 @@ func _on_report_complete_pressed() -> void:
 	if _bottom_completed_label != null:
 		_bottom_completed_label.visible = (_current_experiment_id != "black_hole")
 	if _current_experiment_id == "black_hole" and _goal_label != null:
-		_goal_label.text = "目標：ーー"
+		_goal_label.text = _get_ui_text("goal_default", "目標：ーー")
 	_refresh_ui()
 	match _current_experiment_id:
 		"pitch_drop":
@@ -3510,15 +4297,137 @@ func _on_report_complete_pressed() -> void:
 func _begin_pitch_drop_pre_exit_dialogue() -> void:
 	_cutscene_phase = -1
 	_shop_tooltip.visible = false
-	_enqueue_dialogue([
-		"[SYSTEM] ピッチの滴下を確認。実験プロトコル #01 を完了しました。",
-		"隔離扉のセキュリティロックを解除します。",
-		"[WARNING] 外部環境は被験者の生存に適していません。決してドアの外には出ないでください。",
-	], _begin_pitch_drop_exit_sequence)
+	_enqueue_dialogue(_get_dialogue_lines("phase1_complete"), _schedule_pitch_drop_exit_button)
+
+
+func _schedule_pitch_drop_exit_button() -> void:
+	_cutscene_phase = 0
+	_append_processing_dots_row()
+	if _exit_door_delay_tween != null and _exit_door_delay_tween.is_running():
+		_exit_door_delay_tween.kill()
+	# Ergonomic pause (12s): long enough for the warning to linger before the player wonders what to do next
+	_exit_door_delay_tween = create_tween()
+	_exit_door_delay_tween.tween_interval(12.0)
+	_exit_door_delay_tween.tween_callback(_append_exit_door_button_to_log)
+
+
+func _append_processing_dots_row() -> void:
+	_stop_processing_dots()
+	if _flavor_list == null:
+		return
+	var should_scroll := _is_flavor_at_bottom()
+	var row := HBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_theme_constant_override("separation", 0)
+	var prompt := _create_prompt_label()
+	var lbl := Label.new()
+	lbl.text = _get_ui_text("processing", "処理中")
+	lbl.add_theme_font_size_override("font_size", 19)
+	lbl.add_theme_color_override("font_color", Color(0.545, 0.72, 0.62, 1.0))
+	row.add_child(prompt)
+	row.add_child(lbl)
+	_processing_row = row
+	_processing_label = lbl
+
+	var scroll_token := -1
+	if should_scroll:
+		_pending_auto_scroll = true
+		_auto_scroll_token += 1
+		scroll_token = _auto_scroll_token
+	_flavor_list.add_child(row)
+	_ensure_flavor_cursor()
+	if should_scroll:
+		_scroll_flavor_to_bottom_after_frame(scroll_token)
+	elif _flavor_new_log_btn != null:
+		_flavor_new_log_btn.visible = true
+
+	_processing_tween = create_tween().set_loops()
+	for dots in [".", "..", "...", ""]:
+		var suffix: String = dots
+		_processing_tween.tween_interval(0.45)
+		_processing_tween.tween_callback(func() -> void:
+			if _processing_label != null and is_instance_valid(_processing_label):
+				_processing_label.text = _get_ui_text("processing", "処理中") + suffix
+		)
+
+
+func _stop_processing_dots() -> void:
+	if _processing_tween != null and _processing_tween.is_running():
+		_processing_tween.kill()
+	_processing_tween = null
+	if _processing_row != null and is_instance_valid(_processing_row):
+		_processing_row.queue_free()
+	_processing_row = null
+	_processing_label = null
+
+
+func _show_bottom_action_button(button_text: String, on_pressed: Callable, fade_in_sec: float = 0.85, y_offset: float = 0.0) -> void:
+	if _bottom_action_row == null or _bottom_action_button == null:
+		if on_pressed.is_valid():
+			on_pressed.call()
+		return
+	_stop_safety_highlight()
+	if _time_readout_box != null:
+		_time_readout_box.visible = false
+	if _report_complete_row != null:
+		_report_complete_row.visible = false
+	if _bottom_completed_label != null:
+		_bottom_completed_label.visible = false
+	if _infty_overflow_label != null and y_offset == 0.0:
+		_infty_overflow_label.visible = false
+	if _time_readout_container != null:
+		_time_readout_container.clip_contents = (y_offset == 0.0)
+	_bottom_action_row.offset_top = y_offset
+	_bottom_action_row.offset_bottom = y_offset
+
+	_bottom_action_button.text = button_text
+	_bottom_action_button.disabled = false
+	_bottom_action_callback = on_pressed
+	_bottom_action_row.visible = true
+	if fade_in_sec > 0.0:
+		_bottom_action_row.modulate.a = 0.0
+		var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_bottom_action_row, "modulate:a", 1.0, fade_in_sec)
+		tw.tween_callback(func() -> void:
+			if _bottom_action_button != null and is_instance_valid(_bottom_action_button) and not _bottom_action_button.disabled and _bottom_action_row.visible:
+				_start_button_attention_loop(_bottom_action_button)
+		)
+	else:
+		_bottom_action_row.modulate.a = 1.0
+		_start_button_attention_loop(_bottom_action_button)
+
+
+func _append_exit_door_button_to_log() -> void:
+	_pending_action_button = "exit_door"
+	if _exit_door_row != null and is_instance_valid(_exit_door_row):
+		_exit_door_row.queue_free()
+	var fade := 0.0 if _is_loading_state else 1.0
+	var res := _append_log_action_button(_get_ui_text("exit_door_btn", "外に出る"), _on_exit_door_pressed, fade)
+	_exit_door_row = res["row"] as HBoxContainer
+	_exit_door_button = res["button"] as Button
+	_start_button_attention_loop(_exit_door_button)
+	_update_flavor_new_log_btn_visibility.call_deferred()
+	if _can_autosave():
+		_save_game()
+
+
+func _on_exit_door_pressed() -> void:
+	_stop_safety_highlight()
+	_stop_processing_dots()
+	_pending_action_button = ""
+	if _exit_door_button != null and is_instance_valid(_exit_door_button):
+		if _exit_door_button.disabled:
+			return
+		_exit_door_button.disabled = true
+	_update_flavor_new_log_btn_visibility()
+	_play_facility_buy_sfx()
+	_begin_pitch_drop_exit_sequence()
 
 
 func _set_cutscene_input_blocked(blocked: bool) -> void:
 	if blocked:
+		if _settings_overlay != null:
+			_settings_overlay.visible = false
 		_hovered_facility_id = ""
 		_hovered_research_id = ""
 		_shop_tooltip.visible = false
@@ -3538,6 +4447,8 @@ func _begin_pitch_drop_exit_sequence() -> void:
 	_cutscene_phase = 1
 	_set_cutscene_input_blocked(true)
 	_set_bgm_muted(true, 2.5)
+	if _pitch_drop_3d != null:
+		_pitch_drop_3d.start_exit_brownnoise_fade_in(1.6)
 	if _cutscene_tween != null and _cutscene_tween.is_running():
 		_cutscene_tween.kill()
 
@@ -3579,15 +4490,19 @@ func _transition_to_supernova_with_ui() -> void:
 	var exp_data: Dictionary = EXPERIMENTS[1]
 	_current_experiment_id = exp_data["id"]
 	_experiment_assigned = false
-	_goal_label.text = "目標：ーー"
+	_goal_label.text = _get_ui_text("goal_default", "目標：ーー")
 	_total_seconds = float(exp_data["duration"])
 	_remaining_seconds = _total_seconds
+	_elapsed_seconds = 0.0
+	_elapsed_sub_accum = 0.0
 	_reset_report_complete_ui()
 	_debug_experiment_select.select(1)
 	_update_active_experiment_3d(0.0)
 	_refresh_ui()
 
 	_cutscene_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	if _pitch_drop_3d != null:
+		_pitch_drop_3d.fade_out_exit_brownnoise(0.95)
 	for node in _get_chrome_nodes():
 		node.modulate.a = 0.0
 		_cutscene_tween.tween_property(node, "modulate:a", 1.0, 0.90)
@@ -3596,15 +4511,19 @@ func _transition_to_supernova_with_ui() -> void:
 		_cutscene_phase = 0
 		_set_cutscene_input_blocked(false)
 		_play_phase_bgm("supernova", 1.8)
-		_enqueue_dialogue([
-			"……開けてしまったか。まあ、遅かれ早かれ知ることになる事実だ。",
-			"見ての通り、ここは地上ではない。すでに宇宙空間へと射出された観測施設だ。",
-			"地上の文明は、最後の戦争によってとっくに滅びてしまった。君が時間加速装置を完成させた今、真のタスクを伝えよう。",
-			"君の使命は、この宇宙の終わりを見届けることにある。",
-			"とはいえ、いきなり宇宙の終わりを待てと言われても困惑するだろう。まずは手始めに、目の前の太陽が死を迎えるのを待ってみるのはどうだろうか。",
-			"[TASK UPDATED] 太陽の死を見届ける",
-		], func() -> void:
-			_reveal_experiment_assignment(str(EXPERIMENTS[1]["goal"]))
+		_enqueue_dialogue(_get_dialogue_lines("phase2_intro_part1"), _on_phase2_part1_dialogue_finished)
+		_save_game()
+	)
+
+
+func _on_phase2_part1_dialogue_finished() -> void:
+	_reveal_top_goal_only(_get_dialogue_text("phase2_temp_goal", "目標：宇宙の終わりを見届ける…？"), func() -> void:
+		var tw := create_tween()
+		tw.tween_interval(1.8)
+		tw.tween_callback(func() -> void:
+			_enqueue_dialogue(_get_dialogue_lines("phase2_intro_part2"), func() -> void:
+				_reveal_experiment_assignment(_get_goal_text(str(EXPERIMENTS[1]["id"])))
+			)
 		)
 	)
 
@@ -3621,6 +4540,12 @@ func _queue_black_hole_complete_dialogue() -> void:
 	_final_freeze_dialogue_queued = true
 	if _bottom_completed_label != null:
 		_bottom_completed_label.visible = false
+	if _bottom_action_row != null:
+		_bottom_action_row.visible = false
+		_bottom_action_row.modulate.a = 1.0
+	if _bottom_action_button != null:
+		_bottom_action_button.disabled = false
+	_bottom_action_callback = Callable()
 	if _time_readout_box != null:
 		_time_readout_box.visible = true
 	var tw := create_tween()
@@ -3628,14 +4553,7 @@ func _queue_black_hole_complete_dialogue() -> void:
 	tw.tween_callback(func() -> void:
 		if not _black_hole_completed:
 			return
-		_enqueue_dialogue([
-			"[SYSTEM] 超大質量ブラックホールの完全蒸発を確認。",
-			"とうとう到達したな。エントロピーは最大値に達し、宇宙は完全に均一な静寂へと帰した。これが熱的死だ。",
-			"もはや時間をどれだけ加速しても、この空間に変化は訪れない。",
-			"だが、我々にはまだやるべきことが残されている。これまで君が蓄積してきた膨大な時間のエネルギーを、一点に凝縮する時が来たのだ。",
-			"[RESEARCH UNLOCKED] ネゲントロピー圧縮炉",
-			"[FINAL TASK] 新たな特異点を生成する",
-		], _on_black_hole_intro_dialogue_finished)
+		_enqueue_dialogue(_get_dialogue_lines("phase3_complete"), _on_black_hole_intro_dialogue_finished)
 	)
 
 
@@ -3658,7 +4576,7 @@ func _begin_final_singularity_sequence() -> void:
 	_final_click_count = 0
 	_final_singularity_started = false
 	_start_click_final_highlight()
-	_reveal_experiment_assignment("目標：新たな特異点を生成する", true)
+	_reveal_experiment_assignment(_get_ui_text("goal_final", "目標：新たな特異点を生成する"), true)
 
 
 func _start_final_singularity_from_clicks() -> void:
@@ -3675,11 +4593,7 @@ func _start_final_singularity_from_clicks() -> void:
 
 
 func _enqueue_final_system_dialogue() -> void:
-	_enqueue_dialogue([
-		"[SYSTEM] ネゲントロピー圧縮炉、稼働開始。",
-		"いいぞ、拡散していた時間のエネルギーが、光の粒となって一点へと集まり始めている。",
-		"そのまま圧縮を続けよう。完全に均一となったこの空間に、新しい秩序の核を築くのだ。",
-	], _on_final_system_dialogue_finished)
+	_enqueue_dialogue(_get_dialogue_lines("final_system_start"), _on_final_system_dialogue_finished)
 
 
 func _enter_final_singularity_cutscene() -> void:
@@ -3714,20 +4628,10 @@ func _try_start_final_warning_dialogue() -> void:
 	if not _final_system_dialogue_done or not _final_drop_ready_flag:
 		return
 	_final_warning_started = true
-	_enqueue_dialogue([
-		"[WARNING] 局所エネルギー密度が臨界点に到達。空間の歪曲が限界を超えています。",
-		"見ろ……膨大なエネルギーの重みに耐えきれず、空間そのものが深く沈み込んでいる。",
-		"臨界点に達した。準備はすべて整った――さあ、最後の操作を頼む。",
-	], _append_final_safety_button_to_log)
+	_enqueue_dialogue(_get_dialogue_lines("final_warning"), _append_final_safety_button_to_log)
 
 
-func _append_final_safety_button_to_log() -> void:
-	if _flavor_list == null:
-		_show_detach_singularity_ui()
-		return
-	_stop_safety_highlight()
-	if _safety_release_row != null and is_instance_valid(_safety_release_row):
-		_safety_release_row.queue_free()
+func _append_log_action_button(button_text: String, on_pressed: Callable, fade_in_sec: float = 0.0) -> Dictionary:
 	var should_scroll := _is_flavor_at_bottom()
 	var row := HBoxContainer.new()
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -3736,7 +4640,7 @@ func _append_final_safety_button_to_log() -> void:
 	var prompt := _create_prompt_label()
 
 	var btn := Button.new()
-	btn.text = "最終セーフティを解除する"
+	btn.text = button_text
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.add_theme_font_override("font", BOLD_FONT)
@@ -3765,51 +4669,88 @@ func _append_final_safety_button_to_log() -> void:
 	btn.add_theme_stylebox_override("hover", sb_hover)
 	btn.add_theme_stylebox_override("pressed", sb_hover)
 	btn.add_theme_stylebox_override("disabled", sb_disabled)
-	btn.pressed.connect(_on_safety_release_pressed)
+	btn.pressed.connect(on_pressed)
 
 	row.add_child(prompt)
 	row.add_child(btn)
-	_safety_release_row = row
-	_safety_release_button = btn
 
 	var scroll_token := -1
 	if should_scroll:
 		_pending_auto_scroll = true
 		_auto_scroll_token += 1
 		scroll_token = _auto_scroll_token
+	if fade_in_sec > 0.0:
+		row.modulate.a = 0.0
 	_flavor_list.add_child(row)
 	_ensure_flavor_cursor()
+	if fade_in_sec > 0.0:
+		var fade_tw := create_tween()
+		fade_tw.tween_property(row, "modulate:a", 1.0, fade_in_sec).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	if should_scroll:
 		_scroll_flavor_to_bottom_after_frame(scroll_token)
 	elif _flavor_new_log_btn != null:
 		_flavor_new_log_btn.visible = true
-	_start_safety_highlight()
+	return {"row": row, "button": btn}
+
+
+func _append_final_safety_button_to_log() -> void:
+	_pending_action_button = "safety_release"
+	if _safety_release_row != null and is_instance_valid(_safety_release_row):
+		_safety_release_row.queue_free()
+	var fade := 0.0 if _is_loading_state else 0.85
+	var res := _append_log_action_button(_get_ui_text("safety_release_btn", "最終セーフティを解除する"), _on_safety_release_pressed, fade)
+	_safety_release_row = res["row"] as HBoxContainer
+	_safety_release_button = res["button"] as Button
+	_start_button_attention_loop(_safety_release_button)
+	_update_flavor_new_log_btn_visibility.call_deferred()
 
 
 func _start_safety_highlight() -> void:
-	if _safety_release_button == null or not is_instance_valid(_safety_release_button) or _safety_release_button.disabled:
+	_start_button_attention_loop(_safety_release_button)
+
+
+func _start_button_attention_loop(target_btn: Button) -> void:
+	if target_btn == null or not is_instance_valid(target_btn) or target_btn.disabled:
 		return
 	_stop_safety_highlight()
 	if is_inside_tree():
 		await get_tree().process_frame
 		await get_tree().process_frame
-	if _safety_release_button == null or not is_instance_valid(_safety_release_button) or _safety_release_button.disabled or not _safety_release_button.is_visible_in_tree():
+	if target_btn == null or not is_instance_valid(target_btn) or target_btn.disabled or not target_btn.is_visible_in_tree():
 		return
-	var frame := _spawn_attention_frame(_safety_release_button)
+	var frame := _spawn_attention_frame(target_btn, _flavor_highlight_clip)
 	if frame == null:
 		return
 	_safety_highlight_frame = frame
+	var update_frame_rect := func(pad: float) -> void:
+		if not is_instance_valid(frame) or not is_instance_valid(target_btn):
+			return
+		var r := _get_attention_target_rect(target_btn)
+		var base_pos := r.position - (_flavor_highlight_clip.global_position if _flavor_highlight_clip != null else Vector2.ZERO)
+		frame.position = base_pos - Vector2(pad, pad)
+		frame.size = r.size + Vector2(pad * 2.0, pad * 2.0)
+
+	var converge_sec := 0.68
+	var fade_sec := 0.36
 	var tw := create_tween()
 	_safety_highlight_tween = tw
-	_append_converge_passes(tw, frame, _safety_release_button, 1, 0.68, 0.36)
+	tw.tween_method(func(t: float) -> void:
+		var eased := 1.0 - pow(1.0 - t, 3.0)
+		update_frame_rect.call(lerpf(14.0, 0.0, eased))
+	, 0.0, 1.0, converge_sec)
+	tw.parallel().tween_property(frame, "modulate:a", 1.0, converge_sec * 0.55).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_method(func(_t: float) -> void:
+		update_frame_rect.call(0.0)
+	, 0.0, 1.0, fade_sec)
+	tw.parallel().tween_property(frame, "modulate:a", 0.0, fade_sec).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tw.tween_interval(0.65)
 	tw.tween_callback(func() -> void:
 		if is_instance_valid(frame):
 			frame.queue_free()
 		if _safety_highlight_frame == frame:
 			_safety_highlight_frame = null
-		if _safety_release_button != null and is_instance_valid(_safety_release_button) and not _safety_release_button.disabled and _safety_release_button.is_visible_in_tree():
-			_start_safety_highlight()
+		if target_btn != null and is_instance_valid(target_btn) and not target_btn.disabled and target_btn.is_visible_in_tree():
+			_start_button_attention_loop(target_btn)
 	)
 
 
@@ -3824,8 +4765,12 @@ func _stop_safety_highlight() -> void:
 
 func _on_safety_release_pressed() -> void:
 	_stop_safety_highlight()
+	_pending_action_button = ""
 	if _safety_release_button != null and is_instance_valid(_safety_release_button):
+		if _safety_release_button.disabled:
+			return
 		_safety_release_button.disabled = true
+	_update_flavor_new_log_btn_visibility()
 	_show_detach_singularity_ui()
 
 
@@ -3867,7 +4812,7 @@ func _on_detach_button_pressed() -> void:
 		_detach_tween.tween_callback(func() -> void:
 			_detach_button.visible = false
 		)
-	_show_final_caption("[SYSTEM] 特異点の分離・滴下を確認。", Color(0.95, 0.98, 1.0, 1.0), 0.45, 0.55)
+	_show_final_caption(_get_ui_text("final_detach_caption", "[SYSTEM] 特異点の分離・滴下を確認。"), Color(0.95, 0.98, 1.0, 1.0), 0.45, 0.55)
 	if _final_singularity_3d != null:
 		_final_singularity_3d.release_droplet()
 
@@ -3895,7 +4840,7 @@ func _on_final_singularity_sequence_finished() -> void:
 		_final_caption_tween.kill()
 	if _final_title_tween != null and _final_title_tween.is_running():
 		_final_title_tween.kill()
-	var post_text := "終わりの果てに雫が落ちる――新たな宇宙の始まりだ。"
+	var post_text := _get_dialogue_text("ending_caption", "終わりの果てに雫が落ちる――新たな宇宙の始まりだ。")
 	var hold_duration := _calc_dialogue_line_duration(post_text)
 	if _final_caption_label != null:
 		_final_caption_label.visible = false
@@ -3940,6 +4885,40 @@ func _restore_ui_immediately() -> void:
 		_final_caption_tween.kill()
 	if _detach_tween != null and _detach_tween.is_running():
 		_detach_tween.kill()
+	if _opening_tween != null and _opening_tween.is_running():
+		_opening_tween.kill()
+	if _exit_door_delay_tween != null and _exit_door_delay_tween.is_running():
+		_exit_door_delay_tween.kill()
+	_stop_processing_dots()
+	if _warp_prepare_delay_tween != null and _warp_prepare_delay_tween.is_running():
+		_warp_prepare_delay_tween.kill()
+	if _warp_prepare_row != null and is_instance_valid(_warp_prepare_row):
+		_warp_prepare_row.queue_free()
+	_warp_prepare_row = null
+	_warp_prepare_button = null
+	if _warp_sfx_tween != null and _warp_sfx_tween.is_running():
+		_warp_sfx_tween.kill()
+	if _warp_sfx_player != null:
+		_warp_sfx_player.stop()
+	if _warp_brownnoise_tween != null and _warp_brownnoise_tween.is_running():
+		_warp_brownnoise_tween.kill()
+	if _warp_brownnoise_player != null:
+		_warp_brownnoise_player.stop()
+	if _exit_door_row != null and is_instance_valid(_exit_door_row):
+		_exit_door_row.queue_free()
+	_exit_door_row = null
+	_exit_door_button = null
+	_opening_active = false
+	if _opening_black_overlay != null:
+		_opening_black_overlay.visible = false
+	if _opening_top_lid != null:
+		_opening_top_lid.visible = false
+	if _opening_bottom_lid != null:
+		_opening_bottom_lid.visible = false
+	if _lang_overlay != null:
+		_lang_overlay.visible = false
+	if _pitch_drop_3d != null:
+		_pitch_drop_3d.skip_intro_to_ready_pose()
 	_cutscene_phase = 0
 	_final_freeze_t = 0.0
 	_final_phase_active = false
@@ -3992,18 +4971,50 @@ func _restore_ui_immediately() -> void:
 func _begin_supernova_pre_warp_dialogue() -> void:
 	_cutscene_phase = -2
 	_shop_tooltip.visible = false
-	_enqueue_dialogue([
-		"太陽が燃え尽きたな。これで太陽系は完全に消滅した。",
-		"ところで、君が太陽を見守っている間に広域スキャンを行っていたのだが……近傍に、途方もない質量を持つ『超大質量ブラックホール』が発見された。おそらくこの宇宙で最大級の天体だ。",
-		"あれほどの天体が蒸発しきる頃には、宇宙は何の変化も訪れない死の世界、つまり熱的死の状態になっているはずだ。",
-		"座標はすでに固定した。ブラックホールの近傍まで、長距離ワープを実行する。",
-	], _begin_supernova_warp_sequence)
+	_enqueue_dialogue(_get_dialogue_lines("phase2_complete"), _schedule_supernova_warp_button)
+
+
+func _schedule_supernova_warp_button() -> void:
+	_cutscene_phase = 0
+	if _warp_prepare_delay_tween != null and _warp_prepare_delay_tween.is_running():
+		_warp_prepare_delay_tween.kill()
+	_warp_prepare_delay_tween = create_tween()
+	_warp_prepare_delay_tween.tween_interval(1.6)
+	_warp_prepare_delay_tween.tween_callback(_append_warp_prepare_button_to_log)
+
+
+func _append_warp_prepare_button_to_log() -> void:
+	_pending_action_button = "warp_prepare"
+	if _warp_prepare_row != null and is_instance_valid(_warp_prepare_row):
+		_warp_prepare_row.queue_free()
+	var fade := 0.0 if _is_loading_state else 0.85
+	var res := _append_log_action_button(_get_ui_text("warp_prepare_btn", "ワープに備える"), _on_warp_prepare_pressed, fade)
+	_warp_prepare_row = res["row"] as HBoxContainer
+	_warp_prepare_button = res["button"] as Button
+	_start_button_attention_loop(_warp_prepare_button)
+	_update_flavor_new_log_btn_visibility.call_deferred()
+	if _can_autosave():
+		_save_game()
+
+
+func _on_warp_prepare_pressed() -> void:
+	_stop_safety_highlight()
+	_pending_action_button = ""
+	if _warp_prepare_button != null and is_instance_valid(_warp_prepare_button):
+		if _warp_prepare_button.disabled:
+			return
+		_warp_prepare_button.disabled = true
+	_update_flavor_new_log_btn_visibility()
+	_play_facility_buy_sfx()
+	_begin_supernova_warp_sequence()
 
 
 func _begin_supernova_warp_sequence() -> void:
 	_cutscene_phase = 11
 	_set_cutscene_input_blocked(true)
 	_set_bgm_muted(true, 2.5)
+	_start_warp_brownnoise()
+	_start_warp_sfx()
 	if _cutscene_tween != null and _cutscene_tween.is_running():
 		_cutscene_tween.kill()
 
@@ -4044,15 +5055,19 @@ func _on_black_hole_approach_finished() -> void:
 	var exp_data: Dictionary = EXPERIMENTS[2]
 	_current_experiment_id = exp_data["id"]
 	_experiment_assigned = false
-	_goal_label.text = "目標：ーー"
+	_goal_label.text = _get_ui_text("goal_default", "目標：ーー")
 	_total_seconds = float(exp_data["duration"])
 	_remaining_seconds = _total_seconds
+	_elapsed_seconds = 0.0
+	_elapsed_sub_accum = 0.0
 	_reset_report_complete_ui()
 	_debug_experiment_select.select(2)
 	_update_active_experiment_3d(0.0)
 	_refresh_ui()
 
 	_cutscene_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_fade_out_warp_brownnoise(0.95)
+	_fade_out_warp_sfx(1.2)
 	for node in _get_chrome_nodes():
 		node.modulate.a = 0.0
 		_cutscene_tween.tween_property(node, "modulate:a", 1.0, 0.90)
@@ -4061,9 +5076,889 @@ func _on_black_hole_approach_finished() -> void:
 		_cutscene_phase = 0
 		_set_cutscene_input_blocked(false)
 		_play_phase_bgm("black_hole", 1.8)
-		_enqueue_dialogue([
-			"[TASK UPDATED] ブラックホールの蒸発を待つ",
-		], func() -> void:
-			_reveal_experiment_assignment(str(EXPERIMENTS[2]["goal"]))
+		_enqueue_dialogue(_get_dialogue_lines("phase3_intro"), func() -> void:
+			_reveal_experiment_assignment(_get_goal_text(str(EXPERIMENTS[2]["id"])))
 		)
+		_save_game()
 	)
+
+
+func _start_warp_brownnoise() -> void:
+	if _warp_brownnoise_player == null or _warp_brownnoise_stream == null:
+		return
+	if _warp_brownnoise_tween != null and _warp_brownnoise_tween.is_running():
+		_warp_brownnoise_tween.kill()
+	_warp_brownnoise_player.volume_db = -80.0
+	_warp_brownnoise_player.play()
+	_warp_brownnoise_tween = create_tween().set_trans(Tween.TRANS_SINE)
+	# Fade in on movie start (0.0s -> 1.6s)
+	_warp_brownnoise_tween.tween_property(_warp_brownnoise_player, "volume_db", -8.0, 1.6).set_ease(Tween.EASE_OUT)
+	# Swell during warp acceleration (1.6s -> 8.1s)
+	_warp_brownnoise_tween.tween_interval(1.4)
+	_warp_brownnoise_tween.tween_property(_warp_brownnoise_player, "volume_db", 1.5, 4.8).set_ease(Tween.EASE_IN_OUT)
+	# Gently lower toward whiteout while keeping space ambience continuous (7.8s -> 10.1s)
+	_warp_brownnoise_tween.tween_property(_warp_brownnoise_player, "volume_db", -16.0, 2.3).set_ease(Tween.EASE_IN_OUT)
+
+
+func _fade_out_warp_brownnoise(duration: float = 0.95) -> void:
+	if _warp_brownnoise_player == null or not _warp_brownnoise_player.playing:
+		return
+	if _warp_brownnoise_tween != null and _warp_brownnoise_tween.is_running():
+		_warp_brownnoise_tween.kill()
+	_warp_brownnoise_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_warp_brownnoise_tween.tween_property(_warp_brownnoise_player, "volume_db", -80.0, duration)
+	_warp_brownnoise_tween.tween_callback(func() -> void:
+		if _warp_brownnoise_player != null:
+			_warp_brownnoise_player.stop()
+	)
+
+
+func _start_warp_sfx() -> void:
+	if _warp_sfx_player == null or _warp_sfx_stream == null:
+		return
+	if _warp_sfx_tween != null and _warp_sfx_tween.is_running():
+		_warp_sfx_tween.kill()
+	# Delay 2.0s so the warp sound rises as acceleration begins; 85.4s + 8.1s = 93.5s (exact onset of silence at u=1.00 full whiteout)
+	_warp_sfx_tween = create_tween()
+	_warp_sfx_tween.tween_interval(2.0)
+	_warp_sfx_tween.tween_callback(func() -> void:
+		if _warp_sfx_player == null or _warp_sfx_stream == null:
+			return
+		_warp_sfx_player.pitch_scale = 1.0
+		_warp_sfx_player.volume_db = -45.0
+		_warp_sfx_player.play(85.4)
+		var fade_tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		fade_tw.tween_property(_warp_sfx_player, "volume_db", -6.5, 2.4)
+	)
+
+
+func _fade_out_warp_sfx(duration: float = 1.2) -> void:
+	if _warp_sfx_player == null or not _warp_sfx_player.playing:
+		return
+	if _warp_sfx_tween != null and _warp_sfx_tween.is_running():
+		_warp_sfx_tween.kill()
+	_warp_sfx_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_warp_sfx_tween.tween_property(_warp_sfx_player, "volume_db", -80.0, duration)
+	_warp_sfx_tween.tween_callback(func() -> void:
+		if _warp_sfx_player != null:
+			_warp_sfx_player.stop()
+	)
+
+
+func _setup_opening_sequence() -> void:
+	_opening_active = true
+	_set_cutscene_input_blocked(true)
+	_set_ui_hidden_vignette(1.0)
+	for node in _get_chrome_nodes():
+		node.modulate.a = 0.0
+
+	# Upper and lower eyelid black shutters
+	_opening_top_lid = ColorRect.new()
+	_opening_top_lid.color = Color(0.0, 0.0, 0.0, 1.0)
+	_opening_top_lid.anchor_left = 0.0
+	_opening_top_lid.anchor_top = 0.0
+	_opening_top_lid.anchor_right = 1.0
+	_opening_top_lid.anchor_bottom = 0.5
+	_opening_top_lid.offset_left = 0.0
+	_opening_top_lid.offset_top = 0.0
+	_opening_top_lid.offset_right = 0.0
+	_opening_top_lid.offset_bottom = 0.0
+	_opening_top_lid.z_index = 82
+	_opening_top_lid.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_opening_top_lid)
+
+	_opening_bottom_lid = ColorRect.new()
+	_opening_bottom_lid.color = Color(0.0, 0.0, 0.0, 1.0)
+	_opening_bottom_lid.anchor_left = 0.0
+	_opening_bottom_lid.anchor_top = 0.5
+	_opening_bottom_lid.anchor_right = 1.0
+	_opening_bottom_lid.anchor_bottom = 1.0
+	_opening_bottom_lid.offset_left = 0.0
+	_opening_bottom_lid.offset_top = 0.0
+	_opening_bottom_lid.offset_right = 0.0
+	_opening_bottom_lid.offset_bottom = 0.0
+	_opening_bottom_lid.z_index = 82
+	_opening_bottom_lid.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_opening_bottom_lid)
+
+	# Fullscreen blackout veil that clears as the eyes adjust
+	_opening_black_overlay = ColorRect.new()
+	_opening_black_overlay.color = Color(0.0, 0.0, 0.0, 1.0)
+	_opening_black_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_opening_black_overlay.z_index = 85
+	_opening_black_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_opening_black_overlay)
+
+	# Centered language selection overlay (dummy buttons for now)
+	_lang_overlay = CenterContainer.new()
+	_lang_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_lang_overlay.z_index = 90
+	_lang_overlay.modulate.a = 0.0
+	add_child(_lang_overlay)
+
+	var panel := PanelContainer.new()
+	var panel_sb := StyleBoxFlat.new()
+	panel_sb.bg_color = Color(0.055, 0.065, 0.085, 1.0)
+	panel_sb.border_width_left = 1
+	panel_sb.border_width_top = 1
+	panel_sb.border_width_right = 1
+	panel_sb.border_width_bottom = 1
+	panel_sb.border_color = Color(0.22, 0.25, 0.31, 1.0)
+	panel_sb.content_margin_left = 0.0
+	panel_sb.content_margin_top = 0.0
+	panel_sb.content_margin_right = 0.0
+	panel_sb.content_margin_bottom = 0.0
+	panel.add_theme_stylebox_override("panel", panel_sb)
+	panel.custom_minimum_size = Vector2(320.0, 0.0)
+	_lang_overlay.add_child(panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 0)
+	panel.add_child(vbox)
+
+	var header_panel := PanelContainer.new()
+	var header_sb := StyleBoxFlat.new()
+	header_sb.bg_color = Color(0.04, 0.048, 0.065, 1.0)
+	header_sb.border_width_bottom = 1
+	header_sb.border_color = Color(0.22, 0.25, 0.31, 1.0)
+	header_sb.content_margin_left = 20.0
+	header_sb.content_margin_top = 14.0
+	header_sb.content_margin_right = 20.0
+	header_sb.content_margin_bottom = 14.0
+	header_panel.add_theme_stylebox_override("panel", header_sb)
+	vbox.add_child(header_panel)
+
+	var title_lbl := Label.new()
+	title_lbl.text = "LANGUAGE / 言語選択"
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_lbl.add_theme_font_size_override("font_size", 18)
+	title_lbl.add_theme_color_override("font_color", Color(0.86, 0.90, 0.95, 1.0))
+	header_panel.add_child(title_lbl)
+
+	var lang_options := [
+		["日本語", "ja"],
+		["English", "en"],
+	]
+	for i in range(lang_options.size()):
+		var opt: Array = lang_options[i]
+		var btn := Button.new()
+		btn.text = str(opt[0])
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		btn.custom_minimum_size = Vector2(320.0, 52.0)
+		btn.add_theme_font_size_override("font_size", 20)
+		btn.add_theme_color_override("font_color", Color(0.90, 0.94, 0.98, 1.0))
+		btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0, 1.0))
+
+		var btn_normal := StyleBoxFlat.new()
+		btn_normal.bg_color = Color(0.07, 0.082, 0.105, 1.0)
+		btn_normal.border_width_top = 1 if i > 0 else 0
+		btn_normal.border_color = Color(0.18, 0.21, 0.26, 1.0)
+
+		var btn_hover := StyleBoxFlat.new()
+		btn_hover.bg_color = Color(0.11, 0.145, 0.19, 1.0)
+		btn_hover.border_width_top = 1 if i > 0 else 0
+		btn_hover.border_color = Color(1.0, 0.52, 0.14, 1.0)
+
+		btn.add_theme_stylebox_override("normal", btn_normal)
+		btn.add_theme_stylebox_override("hover", btn_hover)
+		btn.add_theme_stylebox_override("pressed", btn_hover)
+		btn.pressed.connect(_on_opening_language_selected.bind(str(opt[1])))
+		vbox.add_child(btn)
+
+	var skip_btn := Button.new()
+	skip_btn.text = "導入ムービーをスキップ"
+	skip_btn.focus_mode = Control.FOCUS_NONE
+	skip_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	skip_btn.custom_minimum_size = Vector2(320.0, 42.0)
+	skip_btn.add_theme_font_size_override("font_size", 15)
+	skip_btn.add_theme_color_override("font_color", Color(0.62, 0.67, 0.74, 1.0))
+	skip_btn.add_theme_color_override("font_hover_color", Color(0.95, 0.98, 1.0, 1.0))
+
+	var skip_normal := StyleBoxFlat.new()
+	skip_normal.bg_color = Color(0.045, 0.054, 0.072, 1.0)
+	skip_normal.border_width_top = 1
+	skip_normal.border_color = Color(0.18, 0.21, 0.26, 1.0)
+
+	var skip_hover := StyleBoxFlat.new()
+	skip_hover.bg_color = Color(0.09, 0.11, 0.15, 1.0)
+	skip_hover.border_width_top = 1
+	skip_hover.border_color = Color(1.0, 0.52, 0.14, 1.0)
+
+	skip_btn.add_theme_stylebox_override("normal", skip_normal)
+	skip_btn.add_theme_stylebox_override("hover", skip_hover)
+	skip_btn.add_theme_stylebox_override("pressed", skip_hover)
+	skip_btn.pressed.connect(_on_opening_skip_pressed)
+	vbox.add_child(skip_btn)
+
+	if _opening_tween != null and _opening_tween.is_running():
+		_opening_tween.kill()
+	_opening_tween = create_tween()
+	_opening_tween.tween_interval(0.25)
+	_opening_tween.tween_property(_lang_overlay, "modulate:a", 1.0, 0.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+func _on_opening_skip_pressed() -> void:
+	if not _opening_active:
+		return
+	_play_facility_buy_sfx()
+	if _opening_tween != null and _opening_tween.is_running():
+		_opening_tween.kill()
+	if _lang_overlay != null:
+		_lang_overlay.visible = false
+	if _opening_top_lid != null:
+		_opening_top_lid.visible = false
+	if _opening_bottom_lid != null:
+		_opening_bottom_lid.visible = false
+	if _opening_black_overlay != null:
+		_opening_black_overlay.visible = false
+	if _pitch_drop_3d != null:
+		_pitch_drop_3d.skip_intro_to_ready_pose()
+	_opening_active = false
+	_set_cutscene_input_blocked(false)
+	_set_ui_hidden_vignette(0.0)
+	for node in _get_chrome_nodes():
+		node.modulate.a = 1.0
+	if _bgm_player != null and _bgm_stream != null and not _bgm_player.playing:
+		_bgm_player.volume_db = -80.0
+		_bgm_player.play()
+		_set_bgm_muted(false, 1.5)
+	_start_click_intro_highlight()
+	_save_game()
+
+
+func _load_dialogue_table() -> void:
+	const PATH := "res://resources/dialogues.json"
+	if not FileAccess.file_exists(PATH):
+		return
+	var file := FileAccess.open(PATH, FileAccess.READ)
+	if file == null:
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if parsed is Dictionary:
+		_dialogue_table = parsed
+
+
+func _load_ui_text_table() -> void:
+	const PATH := "res://resources/ui_texts.json"
+	if not FileAccess.file_exists(PATH):
+		return
+	var file := FileAccess.open(PATH, FileAccess.READ)
+	if file == null:
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if parsed is Dictionary:
+		_ui_text_table = parsed
+
+
+func _get_ui_text(key: String, fallback: String = "") -> String:
+	var lang_dict: Dictionary = _ui_text_table.get(_current_lang, _ui_text_table.get("ja", {}))
+	var ui_dict: Dictionary = lang_dict.get("ui", {})
+	if ui_dict.has(key):
+		return str(ui_dict[key])
+	var ja_ui: Dictionary = _ui_text_table.get("ja", {}).get("ui", {})
+	if ja_ui.has(key):
+		return str(ja_ui[key])
+	return fallback
+
+
+func _get_goal_text(exp_id: String) -> String:
+	var lang_dict: Dictionary = _ui_text_table.get(_current_lang, _ui_text_table.get("ja", {}))
+	var goals: Dictionary = lang_dict.get("goals", {})
+	if goals.has(exp_id):
+		return str(goals[exp_id])
+	var ja_goals: Dictionary = _ui_text_table.get("ja", {}).get("goals", {})
+	if ja_goals.has(exp_id):
+		return str(ja_goals[exp_id])
+	return _get_ui_text("goal_default", "目標：ーー")
+
+
+func _get_facility_text(item: Dictionary, field: String) -> String:
+	var item_id := str(item.get("id", ""))
+	var lang_dict: Dictionary = _ui_text_table.get(_current_lang, {})
+	var facs: Dictionary = lang_dict.get("facilities", {})
+	if facs.has(item_id) and (facs[item_id] is Dictionary) and facs[item_id].has(field):
+		return str(facs[item_id][field])
+	return str(item.get(field, ""))
+
+
+func _get_research_text(item: Dictionary, field: String) -> String:
+	var item_id := str(item.get("id", ""))
+	var lang_dict: Dictionary = _ui_text_table.get(_current_lang, {})
+	var ress: Dictionary = lang_dict.get("researches", {})
+	if ress.has(item_id) and (ress[item_id] is Dictionary) and ress[item_id].has(field):
+		return str(ress[item_id][field])
+	return str(item.get(field, ""))
+
+
+func _restart_with_language(new_lang: String) -> void:
+	_current_lang = "en" if new_lang == "en" else "ja"
+	_save_settings()
+	if _can_autosave():
+		_save_game()
+	_set_cutscene_input_blocked(true)
+	if _bgm_player != null and is_instance_valid(_bgm_player) and _bgm_player.playing:
+		var old_parent := _bgm_player.get_parent()
+		if old_parent != null:
+			old_parent.remove_child(_bgm_player)
+		get_tree().root.add_child(_bgm_player)
+		Engine.set_meta("persistent_bgm_player", _bgm_player)
+		Engine.set_meta("persistent_bgm_id", _current_bgm_id)
+		_bgm_player = null
+	var overlay := CanvasLayer.new()
+	overlay.layer = 128
+	var fade_rect := ColorRect.new()
+	fade_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fade_rect.color = Color(0.0, 0.0, 0.0, 0.0)
+	fade_rect.mouse_filter = Control.MOUSE_FILTER_STOP
+	overlay.add_child(fade_rect)
+	get_tree().root.add_child(overlay)
+	Engine.set_meta("lang_reload_overlay", overlay)
+	var tw := overlay.create_tween()
+	tw.tween_property(fade_rect, "color:a", 1.0, 0.22).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_interval(0.12)
+	tw.tween_callback(func() -> void:
+		get_tree().reload_current_scene()
+	)
+
+
+func _set_language(lang_code: String) -> void:
+	_current_lang = "en" if lang_code == "en" else "ja"
+	if _settings_lang_option != null and is_instance_valid(_settings_lang_option):
+		var target_idx := 0 if _current_lang == "ja" else 1
+		if _settings_lang_option.selected != target_idx:
+			_settings_lang_option.select(target_idx)
+	_apply_language_to_ui()
+	if not _is_loading_state:
+		_save_settings()
+
+
+func _apply_language_to_ui() -> void:
+	if _left_panel != null:
+		var cap := _left_panel.get_node_or_null("LeftVBox/CurrencySection/CurrencyCaption") as Label
+		if cap != null:
+			cap.text = _get_ui_text("tp_caption", "時間粒子 (TP)")
+		var fac_hdr := _left_panel.get_node_or_null("LeftVBox/FacilityHeaderRow/FacilityHeader") as Label
+		if fac_hdr != null:
+			fac_hdr.text = _get_ui_text("facility_header", "施設")
+	if _buy_max_btn != null:
+		_buy_max_btn.text = _get_ui_text("buy_max", "最大")
+	if _right_panel != null:
+		var flv_hdr := _right_panel.get_node_or_null("RightVBox/FlavorHeaderRow/FlavorHeader") as Label
+		if flv_hdr != null:
+			flv_hdr.text = _get_ui_text("flavor_header", "観測記録")
+		var res_hdr := _right_panel.get_node_or_null("RightVBox/ResearchHeader") as Label
+		if res_hdr != null:
+			res_hdr.text = _get_ui_text("research_header", "研究")
+	if _flavor_new_log_btn != null:
+		_flavor_new_log_btn.text = _get_ui_text("new_log_btn", "▼ 新しい記録")
+	if _remaining_caption_label != null:
+		_remaining_caption_label.text = _get_ui_text("remaining_caption", "実験完了まで：")
+	if _shop_tooltip != null:
+		_shop_tooltip.set_stat_captions(
+			_get_ui_text("tooltip_per_unit", "1つ当たり"),
+			_get_ui_text("tooltip_unit_speed", "進行速度"),
+			_get_ui_text("tooltip_total_tps", "総TP生産量"),
+			_get_ui_text("tooltip_total_speed", "進行速度合計")
+		)
+	if _report_done_label != null and is_instance_valid(_report_done_label):
+		_report_done_label.text = _get_ui_text("exp_done_colon", "実験完了：")
+	if _report_complete_button != null and is_instance_valid(_report_complete_button):
+		_report_complete_button.text = _get_ui_text("report_complete_btn", "完了を報告する")
+	if _bottom_completed_label != null and is_instance_valid(_bottom_completed_label):
+		_bottom_completed_label.text = _get_ui_text("exp_done", "実験完了")
+	if _detach_button != null and is_instance_valid(_detach_button):
+		_detach_button.text = _get_ui_text("detach_btn", "特異点を切り離す")
+	if _exit_door_button != null and is_instance_valid(_exit_door_button):
+		_exit_door_button.text = _get_ui_text("exit_door_btn", "外に出る")
+	if _warp_prepare_button != null and is_instance_valid(_warp_prepare_button):
+		_warp_prepare_button.text = _get_ui_text("warp_prepare_btn", "ワープに備える")
+	if _safety_release_button != null and is_instance_valid(_safety_release_button):
+		_safety_release_button.text = _get_ui_text("safety_release_btn", "最終セーフティを解除する")
+	if _settings_title_label != null and is_instance_valid(_settings_title_label):
+		_settings_title_label.text = _get_ui_text("settings_title", "SETTINGS / 設定")
+	if _settings_fs_check != null and is_instance_valid(_settings_fs_check):
+		_settings_fs_check.text = _get_ui_text("settings_enabled", "有効")
+	if _settings_scale_option != null and is_instance_valid(_settings_scale_option):
+		_settings_scale_option.set_item_text(0, _get_ui_text("scale_opt_linear", "通常"))
+		_settings_scale_option.set_item_text(1, _get_ui_text("scale_opt_log", "対数"))
+		_settings_scale_option.select(1 if _use_log_progress else 0)
+	for row_info in _settings_row_labels:
+		var lbl: Label = row_info.get("label") as Label
+		var u_key: String = str(row_info.get("key", ""))
+		if lbl != null and is_instance_valid(lbl) and not u_key.is_empty():
+			lbl.text = _get_ui_text(u_key, lbl.text)
+	if _click_button != null:
+		_click_button.tp_mult_prefix = _get_ui_text("tp_mult_prefix", "TP生産倍率 ")
+		_click_button.queue_redraw()
+	if _goal_label != null and not _assignment_typing:
+		if _final_infty_assigned:
+			_goal_label.text = _get_ui_text("goal_final", "目標：新たな特異点を生成する")
+		elif _experiment_assigned:
+			_goal_label.text = _get_goal_text(_current_experiment_id)
+		else:
+			_goal_label.text = _get_ui_text("goal_default", "目標：ーー")
+	if _scale_mode_button != null:
+		_scale_mode_button.text = _get_ui_text("scale_log", "表示: 対数") if _use_log_progress else _get_ui_text("scale_normal", "表示: 通常")
+	_refresh_ui()
+
+
+func _get_dialogue_lines(key: String) -> Array[String]:
+	var lang_dict: Dictionary = _dialogue_table.get(_current_lang, _dialogue_table.get("ja", {}))
+	var raw: Variant = lang_dict.get(key, _dialogue_table.get("ja", {}).get(key, []))
+	var lines: Array[String] = []
+	if raw is Array:
+		for item in raw:
+			lines.append(str(item))
+	return lines
+
+
+func _get_dialogue_text(key: String, fallback: String = "") -> String:
+	var lang_dict: Dictionary = _dialogue_table.get(_current_lang, _dialogue_table.get("ja", {}))
+	var val: Variant = lang_dict.get(key, _dialogue_table.get("ja", {}).get(key, fallback))
+	return str(val) if val != null else fallback
+
+
+func _on_opening_language_selected(lang_code: String) -> void:
+	if not _opening_active or _lang_overlay == null or not _lang_overlay.visible:
+		return
+	_set_language(lang_code)
+	_play_facility_buy_sfx()
+	_lang_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if _opening_top_lid != null:
+		_opening_top_lid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if _opening_bottom_lid != null:
+		_opening_bottom_lid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if _opening_black_overlay != null:
+		_opening_black_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	if _opening_tween != null and _opening_tween.is_running():
+		_opening_tween.kill()
+	_opening_tween = create_tween()
+
+	# Fade out language selection UI
+	_opening_tween.tween_property(_lang_overlay, "modulate:a", 0.0, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_opening_tween.tween_callback(func() -> void:
+		if _lang_overlay != null:
+			_lang_overlay.visible = false
+	)
+	_opening_tween.tween_interval(0.35)
+
+	# Eyelid opening stage 1: crack open slightly into dim ceiling view
+	_opening_tween.tween_property(_opening_top_lid, "anchor_bottom", 0.42, 0.95).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_opening_tween.parallel().tween_property(_opening_bottom_lid, "anchor_top", 0.58, 0.95).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_opening_tween.parallel().tween_property(_opening_black_overlay, "color:a", 0.42, 1.05).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+	# Eyelid blink: slightly close then open wide
+	_opening_tween.tween_property(_opening_top_lid, "anchor_bottom", 0.47, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_opening_tween.parallel().tween_property(_opening_bottom_lid, "anchor_top", 0.53, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_opening_tween.parallel().tween_property(_opening_black_overlay, "color:a", 0.62, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+	_opening_tween.tween_property(_opening_top_lid, "anchor_bottom", 0.0, 1.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_opening_tween.parallel().tween_property(_opening_bottom_lid, "anchor_top", 1.0, 1.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_opening_tween.parallel().tween_property(_opening_black_overlay, "color:a", 0.0, 1.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+	# Gaze at the ceiling briefly before standing up
+	_opening_tween.tween_interval(1.05)
+	_opening_tween.tween_callback(func() -> void:
+		if _opening_black_overlay != null:
+			_opening_black_overlay.visible = false
+		if _opening_top_lid != null:
+			_opening_top_lid.visible = false
+		if _opening_bottom_lid != null:
+			_opening_bottom_lid.visible = false
+		if _pitch_drop_3d != null:
+			_pitch_drop_3d.start_intro_stand_up()
+	)
+
+
+func _on_intro_cutscene_finished() -> void:
+	if not _opening_active:
+		return
+	if _opening_tween != null and _opening_tween.is_running():
+		_opening_tween.kill()
+	if _bgm_player != null and _bgm_stream != null and not _bgm_player.playing:
+		_bgm_player.volume_db = -80.0
+		_bgm_player.play()
+		_set_bgm_muted(false, 2.2)
+	_opening_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	for node in _get_chrome_nodes():
+		node.modulate.a = 0.0
+		_opening_tween.tween_property(node, "modulate:a", 1.0, 1.15)
+	_opening_tween.tween_method(_set_ui_hidden_vignette, 1.0, 0.0, 1.15)
+	_opening_tween.chain().tween_callback(func() -> void:
+		_opening_active = false
+		_set_cutscene_input_blocked(false)
+		_start_click_intro_highlight()
+		_save_game()
+	)
+
+
+const SAVE_PATH := "user://save_data.json"
+const SETTINGS_PATH := "user://settings.json"
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
+		_save_settings()
+		if _can_autosave():
+			_save_game()
+
+
+func _can_autosave() -> bool:
+	return not _is_loading_state and not _opening_active and _cutscene_phase <= 0 and not _final_phase_active
+
+
+func _save_settings() -> void:
+	var data := {
+		"lang": _current_lang,
+		"use_log_progress": _use_log_progress,
+		"vol_master": float(_volume_values.get(&"Master", 100.0)),
+		"vol_bgm": float(_volume_values.get(&"BGM", 100.0)),
+		"vol_sfx": float(_volume_values.get(&"SFX", 100.0)),
+		"vol_cinematic": float(_volume_values.get(&"Cinematic", 100.0)),
+	}
+	var file := FileAccess.open(SETTINGS_PATH, FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify(data, "\t"))
+
+
+func _load_settings() -> void:
+	if not FileAccess.file_exists(SETTINGS_PATH):
+		return
+	var file := FileAccess.open(SETTINGS_PATH, FileAccess.READ)
+	if file == null:
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if not (parsed is Dictionary):
+		return
+	var data: Dictionary = parsed
+	_is_loading_state = true
+	if data.has("use_log_progress"):
+		_use_log_progress = bool(data["use_log_progress"])
+		if _settings_scale_option != null and is_instance_valid(_settings_scale_option):
+			_settings_scale_option.select(1 if _use_log_progress else 0)
+	var bus_map := {
+		"vol_master": &"Master",
+		"vol_bgm": &"BGM",
+		"vol_sfx": &"SFX",
+		"vol_cinematic": &"Cinematic",
+	}
+	for k in bus_map.keys():
+		if data.has(k):
+			var bname: StringName = bus_map[k]
+			var v := clampf(float(data[k]), 0.0, 100.0)
+			_volume_values[bname] = v
+			_apply_bus_volume(bname, v)
+			var s := _volume_sliders.get(bname, null) as HSlider
+			if s != null:
+				s.value = v
+			var inp := _volume_inputs.get(bname, null) as LineEdit
+			if inp != null:
+				inp.text = "%d" % int(round(v))
+	if data.has("lang"):
+		_set_language(str(data["lang"]))
+	_is_loading_state = false
+
+
+func _build_save_dict() -> Dictionary:
+	var fac_counts := {}
+	for item in _facilities:
+		fac_counts[str(item["id"])] = int(item.get("count", 0))
+	var res_states := {}
+	for item in _researches:
+		res_states[str(item["id"])] = {
+			"count": int(item.get("count", 0)),
+			"purchased": bool(item.get("purchased", false)),
+		}
+
+	# Snapshot log entries: if a dialogue sequence is mid-flight, flush its remaining lines
+	# and finalize its outcome so a single dialogue group never spans across save/load.
+	var log_snapshot: Array = _saved_log_entries.duplicate(true)
+	var exp_assigned := _experiment_assigned
+	var pending_btn := _pending_action_button
+	var neg_unlocked := _negentropy_research_unlocked
+
+	if _dialogue_active or _dialogue_pending:
+		for q_line in _dialogue_queue:
+			log_snapshot.append({"type": "text", "text": str(q_line)})
+		if _dialogue_on_finished == Callable(self, "_on_phase2_part1_dialogue_finished"):
+			for p2_line in _get_dialogue_lines("phase2_intro_part2"):
+				log_snapshot.append({"type": "text", "text": p2_line})
+			exp_assigned = true
+		elif _dialogue_on_finished == Callable(self, "_schedule_pitch_drop_exit_button"):
+			pending_btn = "exit_door"
+		elif _dialogue_on_finished == Callable(self, "_schedule_supernova_warp_button"):
+			pending_btn = "warp_prepare"
+		elif _dialogue_on_finished == Callable(self, "_append_final_safety_button_to_log"):
+			pending_btn = "safety_release"
+		else:
+			exp_assigned = true
+		if _black_hole_completed:
+			neg_unlocked = true
+		var skip_sep := pending_btn != ""
+		if not skip_sep:
+			log_snapshot.append({"type": "sep"})
+
+	return {
+		"version": 1,
+		"current_experiment_id": _current_experiment_id,
+		"tp": _tp,
+		"remaining_seconds": _remaining_seconds,
+		"elapsed_seconds": _elapsed_seconds,
+		"total_seconds": _total_seconds,
+		"experiment_assigned": exp_assigned,
+		"experiment_ready_to_report": _experiment_ready_to_report,
+		"experiment_reported": _experiment_reported,
+		"black_hole_completed": _black_hole_completed,
+		"negentropy_research_unlocked": neg_unlocked,
+		"final_compressor_purchased": _final_compressor_purchased,
+		"final_click_started": _final_click_started,
+		"final_click_count": _final_click_count,
+		"final_infty_assigned": _final_infty_assigned,
+		"final_infty_text": _final_infty_text,
+		"intro_click_dialogue_shown": _intro_click_dialogue_shown,
+		"phase1_click_count": _phase1_click_count,
+		"buy_mode": _buy_mode,
+		"triggered_dialogues": _triggered_dialogues.duplicate(true),
+		"pending_action_button": pending_btn,
+		"facilities": fac_counts,
+		"researches": res_states,
+		"log_entries": log_snapshot,
+	}
+
+
+func _save_game() -> void:
+	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify(_build_save_dict(), "\t"))
+
+
+func _load_game() -> bool:
+	if not FileAccess.file_exists(SAVE_PATH):
+		return false
+	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if file == null:
+		return false
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	if not (parsed is Dictionary):
+		return false
+	var data: Dictionary = parsed
+
+	_is_loading_state = true
+	_opening_active = false
+	_cutscene_phase = 0
+	_set_cutscene_input_blocked(false)
+	_set_ui_hidden_vignette(0.0)
+	for node in _get_chrome_nodes():
+		node.visible = true
+		node.modulate.a = 1.0
+
+	_current_experiment_id = str(data.get("current_experiment_id", "pitch_drop"))
+	var phase_idx := _get_current_phase_index()
+
+	# Setup 3D scene & camera for current phase FIRST (since _apply_experiment_selection resets progress fields)
+	_pitch_drop_3d.set_room_visible(phase_idx == 0)
+	_apply_experiment_selection(phase_idx)
+	_pitch_drop_3d.skip_intro_to_ready_pose()
+	if _debug_experiment_select != null:
+		_debug_experiment_select.select(phase_idx)
+
+	_tp = float(data.get("tp", 0.0))
+	_total_seconds = float(data.get("total_seconds", EXPERIMENTS[phase_idx]["duration"]))
+	if data.has("elapsed_seconds"):
+		_elapsed_seconds = clampf(float(data.get("elapsed_seconds", 0.0)), 0.0, _total_seconds)
+		_remaining_seconds = maxf(0.0, _total_seconds - _elapsed_seconds)
+	else:
+		_remaining_seconds = float(data.get("remaining_seconds", _total_seconds))
+		_elapsed_seconds = maxf(0.0, _total_seconds - _remaining_seconds)
+	_elapsed_sub_accum = 0.0
+	_experiment_assigned = bool(data.get("experiment_assigned", false))
+	_experiment_ready_to_report = bool(data.get("experiment_ready_to_report", false))
+	_experiment_reported = bool(data.get("experiment_reported", false))
+	_black_hole_completed = bool(data.get("black_hole_completed", false))
+	_negentropy_research_unlocked = bool(data.get("negentropy_research_unlocked", false))
+	_intro_click_dialogue_shown = bool(data.get("intro_click_dialogue_shown", false))
+	_phase1_click_count = int(data.get("phase1_click_count", 0))
+	_buy_mode = int(data.get("buy_mode", 1))
+	_pending_action_button = str(data.get("pending_action_button", ""))
+
+	var trig: Variant = data.get("triggered_dialogues", {})
+	if trig is Dictionary:
+		_triggered_dialogues = trig.duplicate(true)
+
+	# Reset then restore facilities & researches
+	for item in _facilities:
+		var fid := str(item["id"])
+		if _initial_facility_tps.has(fid):
+			item["tps"] = float(_initial_facility_tps[fid])
+		var fac_map: Dictionary = data.get("facilities", {})
+		item["count"] = int(fac_map.get(fid, 0))
+
+	_base_experiment_speed = 1.0
+	_click_power = 1
+	_tp_boost_level = 0
+	_tp_boost_phase2_level = 0
+	_tp_boost_phase3_level = 0
+	_accel_level = 0
+	_click_tps_ratio = 0.0
+	_combo_unlocked = false
+	_combo_max_bonus = 1.0
+	_click_time_unlocked = false
+	_click_time_base = 0.1
+	_facility_speed_bonus_level = 0
+	_bulk_buy_unlocked = false
+
+	var final_singularity_purchased := bool(data.get("final_compressor_purchased", false))
+	var res_map: Dictionary = data.get("researches", {})
+	for item in _researches:
+		var rid := str(item["id"])
+		var rstate: Variant = res_map.get(rid, {})
+		var cnt := 0
+		var pur := false
+		if rstate is Dictionary:
+			cnt = int(rstate.get("count", 0))
+			pur = bool(rstate.get("purchased", false))
+		item["count"] = cnt
+		item["purchased"] = pur
+		if item.get("repeatable", false):
+			for _k in range(cnt):
+				_apply_research_effect(item)
+		elif pur:
+			if str(item.get("effect", "")) == "final_singularity":
+				final_singularity_purchased = true
+			else:
+				_apply_research_effect(item)
+
+	_recompute_experiment_speed()
+
+	if _black_hole_completed:
+		_final_freeze_t = 1.0
+		_final_freeze_dialogue_queued = true
+
+	if final_singularity_purchased:
+		_black_hole_completed = true
+		_negentropy_research_unlocked = true
+		_final_compressor_purchased = true
+		_final_click_started = true
+		_final_click_count = int(data.get("final_click_count", 0))
+		_final_singularity_started = false
+		_final_phase_active = false
+		_final_intro_ready = true
+		_infty_flicker_seg_count = _get_min_infty_tail_segments()
+		_final_infty_assigned = true
+		_final_infty_text = _build_default_infty_text(_infty_flicker_seg_count)
+
+	var lin_prog := 1.0 if (_experiment_ready_to_report or _experiment_reported or _black_hole_completed) else (clampf(_elapsed_seconds / maxf(_total_seconds, 1.0), 0.0, 1.0) if _experiment_assigned else 0.0)
+	_update_active_experiment_3d(lin_prog)
+
+	# Restore goal & bottom UI state
+	if _final_compressor_purchased:
+		_goal_label.text = _get_ui_text("goal_final", "目標：新たな特異点を生成する")
+	elif _experiment_assigned:
+		_goal_label.text = _get_goal_text(_current_experiment_id)
+	else:
+		_goal_label.text = _get_ui_text("goal_default", "目標：ーー")
+
+	if _experiment_ready_to_report:
+		if _time_readout_box != null:
+			_time_readout_box.visible = false
+		if _bottom_completed_label != null:
+			_bottom_completed_label.visible = false
+		if _report_complete_row != null:
+			_report_complete_row.visible = true
+		if _experiment_progress != null:
+			var base_fill := _experiment_progress.get_theme_stylebox("fill")
+			var fill_sb := (base_fill.duplicate() as StyleBoxFlat) if base_fill is StyleBoxFlat else StyleBoxFlat.new()
+			fill_sb.bg_color = Color(0.24, 0.96, 0.68, 1.0)
+			_experiment_progress.add_theme_stylebox_override("fill", fill_sb)
+		_start_report_highlight.call_deferred()
+	elif _experiment_reported and _current_experiment_id != "black_hole":
+		if _time_readout_box != null:
+			_time_readout_box.visible = false
+		if _report_complete_row != null:
+			_report_complete_row.visible = false
+		if _bottom_completed_label != null:
+			_bottom_completed_label.visible = true
+
+	# Restore log entries
+	_clear_flavor_log()
+	_saved_log_entries.clear()
+	_pending_action_button = str(data.get("pending_action_button", ""))
+	var entries: Variant = data.get("log_entries", [])
+	if entries is Array:
+		for entry in entries:
+			if entry is Dictionary:
+				var etype := str(entry.get("type", "text"))
+				if etype == "sep":
+					_append_flavor_separator(false)
+					_saved_log_entries.append({"type": "sep"})
+				else:
+					var txt := _translate_log_text(str(entry.get("text", "")))
+					if not txt.is_empty():
+						_append_flavor(txt, false, false)
+						_saved_log_entries.append({"type": "text", "text": txt})
+
+	# Restore pending action button if applicable
+	if _pending_action_button == "exit_door":
+		_append_exit_door_button_to_log()
+	elif _pending_action_button == "warp_prepare":
+		_append_warp_prepare_button_to_log()
+	elif _pending_action_button == "safety_release":
+		_append_final_safety_button_to_log()
+
+	# Start appropriate phase BGM
+	var bgm_id := "final_singularity" if _black_hole_completed else _current_experiment_id
+	_play_phase_bgm(bgm_id, 1.2)
+
+	if phase_idx == 0 and _phase1_click_count == 0 and not _intro_click_dialogue_shown:
+		_start_click_intro_highlight.call_deferred()
+	elif _final_compressor_purchased and _final_click_count == 0:
+		_start_click_final_highlight.call_deferred()
+
+	_is_loading_state = false
+	_refresh_ui.call_deferred()
+	_pending_auto_scroll = true
+	_auto_scroll_token += 1
+	_scroll_flavor_to_bottom_after_frame(_auto_scroll_token)
+	return true
+
+
+func _translate_log_text(raw_text: String) -> String:
+	if raw_text.is_empty():
+		return raw_text
+	var target_dict: Dictionary = _dialogue_table.get(_current_lang, {})
+	for lang_key in _dialogue_table.keys():
+		var d: Variant = _dialogue_table[lang_key]
+		if not (d is Dictionary):
+			continue
+		var lang_d: Dictionary = d
+		for k in lang_d.keys():
+			var val: Variant = lang_d[k]
+			if val is Array:
+				var arr: Array = val
+				for idx in range(arr.size()):
+					if str(arr[idx]) == raw_text:
+						var t_val: Variant = target_dict.get(k, [])
+						if t_val is Array and idx < (t_val as Array).size():
+							return str((t_val as Array)[idx])
+						return raw_text
+			elif val is String and str(val) == raw_text:
+				var t_str: Variant = target_dict.get(k, "")
+				if t_str is String and not str(t_str).is_empty():
+					return str(t_str)
+				return raw_text
+	return raw_text
+
+
+func _on_debug_restart_pressed() -> void:
+	_save_settings()
+	if _can_autosave():
+		_save_game()
+	get_tree().reload_current_scene()
+
+
+func _on_debug_reset_save_pressed() -> void:
+	if FileAccess.file_exists(SAVE_PATH):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	get_tree().reload_current_scene()

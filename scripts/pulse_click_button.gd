@@ -20,6 +20,7 @@ var show_click_time: bool = false
 var click_time_seconds: float = 0.0
 var time_scale: float = 1.0
 var reverse_on_click: bool = false
+var tp_mult_prefix: String = "TP生産倍率 "
 
 var _angle: float = -PI * 0.5
 var _minute_angle: float = -PI * 0.5
@@ -155,7 +156,7 @@ func _draw() -> void:
 			)
 			next_y += line_step
 		if show_combo_mult:
-			var prefix := "TP生産倍率 "
+			var prefix := tp_mult_prefix
 			draw_string(
 				BOLD_DOT_FONT,
 				Vector2(right_start, next_y),
@@ -314,6 +315,7 @@ func _format_highest_time_unit(sec: float) -> String:
 
 func _setup_tick_audio() -> void:
 	_audio_player = AudioStreamPlayer.new()
+	_audio_player.bus = &"SFX"
 	_audio_player.volume_db = -7.0
 	_tick_stream = _generate_watch_tick(1350.0, 620.0, 240.0, 101)
 	_audio_player.stream = _tick_stream

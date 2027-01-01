@@ -125,9 +125,7 @@ func start_approach_from_warp(hold_duration: float = 2.00, approach_duration: fl
 	if _warp_entry_flash != null and _warp_entry_flash_mat != null:
 		_warp_entry_flash.visible = true
 		_warp_entry_flash_mat.albedo_color = Color(0.92, 0.98, 1.0, 1.0)
-	_ensure_approach_audio()
-	if _approach_audio_player != null:
-		_approach_audio_player.play()
+	# warp_sound.mp3 continues seamlessly from main.gd through whiteout recovery and approach
 
 
 func reset_approach() -> void:
@@ -146,6 +144,7 @@ func reset_approach() -> void:
 func _ensure_approach_audio() -> void:
 	if _approach_audio_player == null:
 		_approach_audio_player = AudioStreamPlayer.new()
+		_approach_audio_player.bus = &"Cinematic"
 		_approach_audio_player.volume_db = -8.0
 		_approach_sfx_stream = _generate_warp_arrival_sfx()
 		_approach_audio_player.stream = _approach_sfx_stream
@@ -155,6 +154,7 @@ func _ensure_approach_audio() -> void:
 func _ensure_bh_roar_audio() -> void:
 	if _bh_roar_player == null:
 		_bh_roar_player = AudioStreamPlayer.new()
+		_bh_roar_player.bus = &"Cinematic"
 		_bh_roar_player.volume_db = -10.5
 		_bh_roar_stream = _generate_bh_roar_loop()
 		_bh_roar_player.stream = _bh_roar_stream
@@ -322,32 +322,35 @@ func _process(delta: float) -> void:
 	if _approach_active:
 		_approach_elapsed += delta
 		if _warp_entry_flash != null and _warp_entry_flash_mat != null:
-			var flash_a := 1.0 - smoothstep(0.0, 0.78, _approach_elapsed)
+			# Hold full whiteout across warp_sound's silence (93.5s -> 96.0s = 2.5s), clearing as the post-silence sound hits
+			var flash_a := 1.0 - smoothstep(2.50, 3.05, _approach_elapsed)
 			_warp_entry_flash.visible = flash_a > 0.005
 			_warp_entry_flash_mat.albedo_color = Color(0.92, 0.98, 1.0, flash_a)
+		const WHITEOUT_HOLD := 2.50
+		var motion_elapsed := maxf(0.0, _approach_elapsed - WHITEOUT_HOLD)
 		var warp_exit_pos := _base_cam_pos + Vector3(0.0, 0.45, 35.0)
 		var brake_stop_pos := _base_cam_pos + Vector3(0.0, 0.16, 15.0)
 		var brake_end := _approach_brake_duration
 		var hold_end := brake_end + _approach_hold_duration
 
-		var drift_t := _approach_elapsed
+		var drift_t := motion_elapsed
 		var drift_raw_pos := Vector3(sin(drift_t * 2.1) * 0.42, cos(drift_t * 1.7) * 0.28, 0.0)
 		var drift_raw_rot := Vector3(cos(drift_t * 1.8) * 0.022, sin(drift_t * 2.0) * 0.028, sin(drift_t * 1.5) * 0.032)
 
-		if _approach_elapsed < brake_end:
+		if motion_elapsed < brake_end:
 			# Beat 1: High-speed warp exit -> sudden braking, seamlessly handing off into floating sway
-			var bt := clampf(_approach_elapsed / brake_end, 0.0, 1.0)
+			var bt := clampf(motion_elapsed / brake_end, 0.0, 1.0)
 			var brake_k := 1.0 - pow(1.0 - bt, 4.0)
 			var jolt_env := 1.0 - smoothstep(0.0, 0.95, bt)
-			var jolt := jolt_env * sin(_approach_elapsed * 28.0) * 0.032
-			var jolt_v := jolt_env * cos(_approach_elapsed * 23.0) * 0.022
+			var jolt := jolt_env * sin(motion_elapsed * 28.0) * 0.032
+			var jolt_v := jolt_env * cos(motion_elapsed * 23.0) * 0.022
 			var drift_in := smoothstep(0.20, 1.0, bt)
 			_camera.position = warp_exit_pos.lerp(brake_stop_pos, brake_k) + drift_raw_pos * drift_in + Vector3(sway_x + jolt, sway_y + jolt_v, 0.0)
 			_camera.rotation = _base_cam_rot + drift_raw_rot * drift_in + Vector3(rot_x + jolt_v * 0.45, rot_y, rot_z + jolt * 0.55)
 			_camera.fov = lerpf(94.0, _base_cam_fov, brake_k)
-		elif _approach_elapsed < hold_end:
+		elif motion_elapsed < hold_end:
 			# Beat 2: Continuous floating sway looking at the black hole after braking
-			var hold_t := _approach_elapsed - brake_end
+			var hold_t := motion_elapsed - brake_end
 			var hold_u := clampf(hold_t / maxf(_approach_hold_duration, 0.01), 0.0, 1.0)
 			var drift_out := 1.0 - smoothstep(0.65, 1.0, hold_u)
 			_camera.position = brake_stop_pos + drift_raw_pos * drift_out + Vector3(sway_x + vib_x, sway_y + vib_y, 0.0)
@@ -355,7 +358,7 @@ func _process(delta: float) -> void:
 			_camera.fov = _base_cam_fov
 		else:
 			# Beat 3: Curved detour approach banking around the black hole into final framing
-			var move_t := clampf((_approach_elapsed - hold_end) / _approach_duration, 0.0, 1.0)
+			var move_t := clampf((motion_elapsed - hold_end) / _approach_duration, 0.0, 1.0)
 			var ease_k := smoothstep(0.0, 1.0, move_t)
 			var arc := sin(ease_k * PI)
 			var detour_offset := Vector3(arc * 3.2, arc * 0.65, 0.0)
@@ -391,7 +394,7 @@ func _process(delta: float) -> void:
 		var evap_fade := 1.0 - smoothstep(0.84, 1.0, experiment_progress)
 		var approach_gain := 1.0
 		if _approach_active:
-			var dist_progress := clampf((_approach_elapsed - _approach_brake_duration) / maxf(_approach_hold_duration + _approach_duration, 0.1), 0.0, 1.0)
+			var dist_progress := clampf((maxf(0.0, _approach_elapsed - 2.50) - _approach_brake_duration) / maxf(_approach_hold_duration + _approach_duration, 0.1), 0.0, 1.0)
 			approach_gain = lerpf(0.18, 1.0, smoothstep(0.0, 1.0, dist_progress))
 		var total_gain := evap_fade * approach_gain
 		_bh_roar_player.volume_db = -10.5 + linear_to_db(maxf(total_gain, 0.001))

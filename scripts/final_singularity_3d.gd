@@ -83,6 +83,7 @@ func _ready() -> void:
 
 func _init_rise_sfx() -> void:
 	_rise_sfx_player = AudioStreamPlayer.new()
+	_rise_sfx_player.bus = &"Cinematic"
 	_rise_sfx_player.volume_db = -80.0
 	var stream := load("res://assets/audio/sfx/last_scene_rise_and_reverb_ver2.mp3") as AudioStream
 	if stream is AudioStreamMP3:
@@ -96,7 +97,8 @@ func _init_rise_sfx() -> void:
 		fall_bus_idx = AudioServer.bus_count
 		AudioServer.add_bus(fall_bus_idx)
 		AudioServer.set_bus_name(fall_bus_idx, fall_bus_name)
-		AudioServer.set_bus_send(fall_bus_idx, "Master")
+		var send_target := "Cinematic" if AudioServer.get_bus_index("Cinematic") != -1 else "Master"
+		AudioServer.set_bus_send(fall_bus_idx, send_target)
 		var fall_lpf := AudioEffectLowPassFilter.new()
 		fall_lpf.cutoff_hz = 1800.0
 		fall_lpf.resonance = 0.45
@@ -117,6 +119,7 @@ func _init_rise_sfx() -> void:
 	_sing_sfx_players.clear()
 	for _i in range(2):
 		var sp := AudioStreamPlayer.new()
+		sp.bus = &"Cinematic"
 		sp.volume_db = -80.0
 		sp.stream = sing_stream
 		add_child(sp)

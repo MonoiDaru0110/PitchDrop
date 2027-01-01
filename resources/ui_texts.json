@@ -1,0 +1,602 @@
+{
+  "ja": {
+    "ui": {
+      "tp_caption": "時間粒子 (TP)",
+      "tps_suffix": "/秒",
+      "tp_mult_prefix": "TP生産倍率 ",
+      "facility_header": "施設",
+      "research_header": "研究",
+      "flavor_header": "観測記録",
+      "buy_max": "最大",
+      "new_log_btn": "▼ 新しい記録",
+      "goal_prefix": "目標：",
+      "goal_default": "目標：ーー",
+      "goal_final": "目標：新たな特異点を生成する",
+      "remaining_caption": "実験完了まで：",
+      "speed_prefix": "進行速度 x",
+      "scale_normal": "表示: 通常",
+      "scale_log": "表示: 対数",
+      "exp_done_colon": "実験完了：",
+      "report_complete_btn": "完了を報告する",
+      "exp_done": "実験完了",
+      "detach_btn": "特異点を切り離す",
+      "processing": "処理中",
+      "exit_door_btn": "外に出る",
+      "warp_prepare_btn": "ワープに備える",
+      "safety_release_btn": "最終セーフティを解除する",
+      "final_detach_caption": "[SYSTEM] 特異点の分離・滴下を確認。",
+      "owned_fmt": "所持数: %s",
+      "purchased_label": "完了",
+      "settings_title": "SETTINGS / 設定",
+      "settings_master": "マスター音量",
+      "settings_bgm": "BGM音量",
+      "settings_sfx": "効果音音量",
+      "settings_cinematic": "演出音量",
+      "settings_lang": "言語 / Language",
+      "settings_lang_restart": "再起動して反映",
+      "settings_fullscreen": "フルスクリーン",
+      "settings_enabled": "有効",
+      "settings_progress_scale": "進捗バー表示",
+      "scale_opt_linear": "通常",
+      "scale_opt_log": "対数",
+      "tooltip_per_unit": "1つ当たり",
+      "tooltip_unit_speed": "進行速度",
+      "tooltip_total_tps": "総TP生産量",
+      "tooltip_total_speed": "進行速度合計"
+    },
+    "goals": {
+      "pitch_drop": "目標：雫の落下を待つ",
+      "supernova": "目標：太陽の終わりを見届ける",
+      "black_hole": "目標：ブラックホールの蒸発を待つ"
+    },
+    "facilities": {
+      "hourglass": {
+        "name": "砂時計",
+        "desc": "+0.4 TP / 秒",
+        "flavor": "細かな砂粒が落ちるたび、わずかな時間が結晶化する。"
+      },
+      "wall_clock": {
+        "name": "掛け時計",
+        "desc": "+4.0 TP / 秒",
+        "flavor": "壁に掛けられた針が、規則正しく無言で時を刻みはじめた。"
+      },
+      "sundial": {
+        "name": "日時計",
+        "desc": "+36.0 TP / 秒",
+        "flavor": "部屋の電灯の影が、太陽の代わりに盤面へ時間を落とす。"
+      },
+      "calendar": {
+        "name": "カレンダー",
+        "desc": "+336.0 TP / 秒",
+        "flavor": "一枚めくるごとに、実験室の季節だけが静かに進んでいく。"
+      },
+      "orrery": {
+        "name": "太陽系儀",
+        "desc": "+3,200.0 TP / 秒",
+        "flavor": "小さな真鍮の惑星たちが、いつか迎える終わりの周回を始めた。"
+      },
+      "atomic_clock": {
+        "name": "原子時計",
+        "desc": "+32,000.0 TP / 秒",
+        "flavor": "セシウム原子の超微細遷移が、実験室の揺らぎすら許さぬ精度で時を刻み出す。"
+      },
+      "solar_probe": {
+        "name": "太陽観測衛星",
+        "desc": "+350,000.0 TP / 秒",
+        "flavor": "耐熱シールドを太陽へ向け、コロナの嵐の中から最初の宇宙スケールTPを掬い取る。"
+      },
+      "artificial_comet": {
+        "name": "人工彗星",
+        "desc": "+3,850,000.0 TP / 秒",
+        "flavor": "長大な楕円軌道に放たれた氷塊が、太陽風を受けて青白い時間の尾を引く。"
+      },
+      "space_telescope": {
+        "name": "宇宙望遠鏡",
+        "desc": "+45,500,000.0 TP / 秒",
+        "flavor": "眩い太陽の光を背に遠方の宙域へ展開され、深宇宙の星々から時間の揺らぎを観測する。"
+      },
+      "dyson_belt": {
+        "name": "ダイソンスフィア",
+        "desc": "+560,000,000.0 TP / 秒",
+        "flavor": "太陽の赤道面から両極へと広がる巨大な集光殻が、恒星の放射エネルギーを余さずTPへ変換する。"
+      },
+      "deep_space_probe": {
+        "name": "深宇宙探査機",
+        "desc": "+7,000,000,000.0 TP / 秒",
+        "flavor": "太陽圏の境界を越えて星間空間へと旅立ち、遠い宇宙の果てから微弱な時間信号を送り返す。"
+      },
+      "cmb_observer": {
+        "name": "恒星間ワープ装置",
+        "desc": "+84,000,000,000.0 TP / 秒",
+        "flavor": "空間そのものを折り畳み、太陽圏の重力井戸を越えた長距離跳躍を可能にする。次なる観測対象への旅路を拓く機関。"
+      },
+      "penrose_gen": {
+        "name": "ペンローズ発電機",
+        "desc": "+3.00e13 TP / 秒",
+        "flavor": "ブラックホールのエルゴ領域に質量を投げ込み、回転エネルギーとTPを強引に掠め取る。"
+      },
+      "hawking_condenser": {
+        "name": "ホーキング放射凝縮器",
+        "desc": "+2.60e14 TP / 秒",
+        "flavor": "事象の地平面から滲み出るわずかな量子ゆらぎを捕獲し、純粋な時間粒子へと凝縮する。"
+      },
+      "time_machine": {
+        "name": "タイムマシン",
+        "desc": "+2.20e15 TP / 秒",
+        "flavor": "同じ一秒をワームホールで過去へ送り返し、因果律を無視して何度もTPを搾り取る。"
+      },
+      "gravity_crystal": {
+        "name": "重力時間結晶炉",
+        "desc": "+1.90e16 TP / 秒",
+        "flavor": "事象境界ギリギリの極端な重力で外宇宙の数億年を一瞬へ圧縮し、時間の結晶を精製する。"
+      },
+      "vacuum_pump": {
+        "name": "量子真空汲み上げ機",
+        "desc": "+1.60e17 TP / 秒",
+        "flavor": "虚無の底をわずかに突き崩し、ゼロ点エネルギーの海から未発生の時間を直接汲み上げる。"
+      },
+      "entropy_reverser": {
+        "name": "エントロピー逆転機関",
+        "desc": "+1.40e18 TP / 秒",
+        "flavor": "熱力学第二法則を力技でねじ伏せ、終わりゆく宇宙の果てから時間を逆流させる究極の機関。"
+      }
+    },
+    "researches": {
+      "pitch_accel_1": {
+        "name": "実験加速装置",
+        "desc": "実験の進行速度 x3.0 / 全TP入手量 x1.05",
+        "flavor": "恒温槽の温度をわずかに上げ、粘性の壁を揺さぶる。"
+      },
+      "tp_boost_all": {
+        "name": "TP生産強化",
+        "desc": "全TP入手量 +20%",
+        "flavor": "観測系全体の時間抽出率を底上げし、あらゆる計器からより多くのTPを汲み上げる。"
+      },
+      "hourglass_x2": {
+        "name": "石英粒の砂時計",
+        "desc": "砂時計のTP生産量 x2.0",
+        "flavor": "極細の石英砂は摩擦を知らず、より濃密な時間を刻む。"
+      },
+      "wall_clock_x2": {
+        "name": "トゥールビヨン掛け時計",
+        "desc": "掛け時計のTP生産量 x2.0",
+        "flavor": "重力誤差を打ち消す脱進機が、壁の秒針を二倍の精度で回す。"
+      },
+      "sundial_x2": {
+        "name": "恒星時日時計",
+        "desc": "日時計のTP生産量 x2.0",
+        "flavor": "太陽ではなく恒星時を基準に刻まれた盤面が、電灯の影さえも鋭く切り取る。"
+      },
+      "calendar_x2": {
+        "name": "万年暦カレンダー",
+        "desc": "カレンダーのTP生産量 x2.0",
+        "flavor": "めくっても終わらない永久暦が、月の重みを倍加させる。"
+      },
+      "orrery_x2": {
+        "name": "ケプラー式太陽系儀",
+        "desc": "太陽系儀のTP生産量 x2.0",
+        "flavor": "楕円軌道まで再現した精密歯車が、惑星の公転に共鳴して時の奔流を生み出す。"
+      },
+      "atomic_clock_x2": {
+        "name": "光格子時計",
+        "desc": "原子時計のTP生産量 x2.0",
+        "flavor": "魔法波長のレーザー格子に閉じ込めた原子が、宇宙の年齢に匹敵する安定度で時を紡ぐ。"
+      },
+      "click_combo_mult": {
+        "name": "増幅クリック",
+        "desc": "連続クリックでTP入手量が最大 x2.0 まで上昇",
+        "flavor": "一定の律動で刻む観測が、時間の収穫効率を共鳴的に引き上げる。"
+      },
+      "click_time_skip": {
+        "name": "時間干渉クリック",
+        "desc": "クリックごとに進行速度に応じた時間（基本 0.1秒）を進める",
+        "flavor": "観測者の視線そのものが因果を押し進め、一拍ごとに実験時間を削り取る。"
+      },
+      "tp_boost_phase2": {
+        "name": "恒星エネルギー転用",
+        "desc": "全TP入手量 +25%",
+        "flavor": "恒星内部の核融合出力を観測回路へ直結し、全系のTP抽出効率を飛躍させる。"
+      },
+      "solar_probe_x2": {
+        "name": "ラグランジュ太陽観測網",
+        "desc": "太陽観測衛星のTP生産量 x2.0",
+        "flavor": "重力平衡点に展開された同期衛星網が、太陽活動の微細な脈動まで逃さず捉える。"
+      },
+      "artificial_comet_x2": {
+        "name": "ハレー軌道共鳴彗星",
+        "desc": "人工彗星のTP生産量 x2.0",
+        "flavor": "近日点通過のたびに再結晶化する軌道共鳴体が、双対の尾から倍の時間を振り撒く。"
+      },
+      "space_telescope_x2": {
+        "name": "赤外線宇宙望遠鏡",
+        "desc": "宇宙望遠鏡のTP生産量 x2.0",
+        "flavor": "黄金の分割鏡が塵の向こうの太古の光を捉え、時間観測の感度を倍増させる。"
+      },
+      "dyson_belt_x2": {
+        "name": "多層ダイソン・スウォーム",
+        "desc": "ダイソンスフィアのTP生産量 x2.0",
+        "flavor": "軌道傾斜角をずらした幾重もの集光群が、恒星の全立体角から光を余さず刈り取る。"
+      },
+      "deep_space_probe_x2": {
+        "name": "原子力深宇宙探査機",
+        "desc": "深宇宙探査機のTP生産量 x2.0",
+        "flavor": "放射性同位体電池と大型アンテナにより、恒星間空間からの時間送信出力を倍加させる。"
+      },
+      "cmb_observer_x2": {
+        "name": "超空間跳躍コア",
+        "desc": "恒星間ワープ装置のTP生産量 x2.0",
+        "flavor": "局所的な時空の歪みを極限まで安定させ、ワープ機関のエネルギー抽出効率と跳躍精度を倍加させる。"
+      },
+      "click_tps_synergy": {
+        "name": "時間流フィードバック",
+        "desc": "秒間TP生産量の 1% をクリック獲得量に加算",
+        "flavor": "巨大構造物が紡ぐ時間の奔流を観測者の指先へと還流し、一撃に恒星規模の重みを与える。"
+      },
+      "click_combo_cap_p2": {
+        "name": "増幅クリック+",
+        "desc": "増幅クリックの最大倍率を x2.5 に拡張",
+        "flavor": "宇宙観測網との同期により、連続クリックの共鳴限界をさらに一段階押し上げる。"
+      },
+      "click_time_skip_p2": {
+        "name": "時間干渉クリック+",
+        "desc": "時間干渉クリックの基本進行時間を 0.15秒 に強化",
+        "flavor": "宇宙最古の残光を観測する視線が因果を深く貫き、一拍の重みを増大させる。"
+      },
+      "tp_boost_phase3": {
+        "name": "事象の地平面抽出",
+        "desc": "全TP入手量 +30%",
+        "flavor": "事象の地平面に刻まれたホログラフィック情報そのものを読み取り、全系のTP産出を底上げする。"
+      },
+      "penrose_gen_x2": {
+        "name": "超放射ペンローズ発電機",
+        "desc": "ペンローズ発電機のTP生産量 x2.0",
+        "flavor": "ブラックホール周囲の鏡面共鳴により、エルゴ領域からの超放射増幅を倍加させる。"
+      },
+      "hawking_condenser_x2": {
+        "name": "量子ホーキング放射凝縮器",
+        "desc": "ホーキング放射凝縮器のTP生産量 x2.0",
+        "flavor": "事象境界で生まれる仮想粒子対を強制分離し、蒸発エネルギーの回収効率を倍にする。"
+      },
+      "time_machine_x2": {
+        "name": "多層ループタイムマシン",
+        "desc": "タイムマシンのTP生産量 x2.0",
+        "flavor": "自己無撞着な閉じた時間的曲線を二重に折り畳み、一秒から二倍の時間粒子を取り出す。"
+      },
+      "gravity_crystal_x2": {
+        "name": "臨界重力時間結晶炉",
+        "desc": "重力時間結晶炉のTP生産量 x2.0",
+        "flavor": "無限に近い重力赤方偏移の中で結晶格子を成長させ、時間密度を二倍に凝縮する。"
+      },
+      "vacuum_pump_x2": {
+        "name": "深層量子真空汲み上げ機",
+        "desc": "量子真空汲み上げ機のTP生産量 x2.0",
+        "flavor": "偽の真空をトンネル効果でさらに深く掘り下げ、無の深淵から倍の時間を引き上げる。"
+      },
+      "entropy_reverser_x2": {
+        "name": "マクスウェルの悪魔",
+        "desc": "エントロピー逆転機関のTP生産量 x2.0",
+        "flavor": "あらゆる熱揺らぎを選別する究極の知性が、宇宙の熱的死を逆転させて倍のTPを生み出す。"
+      },
+      "facility_speed_bonus": {
+        "name": "時空並列同調",
+        "desc": "各生産施設の所持数に応じた進行速度ボーナスを強化（Lv毎に実験室 +0.004 / 太陽 +0.02 / BH +0.04）",
+        "flavor": "あらゆる時代の計器と超技術を単一の時間軸へ同期させ、その総数そのものを加速の推進力へ変える。"
+      },
+      "bulk_buy_unlock": {
+        "name": "一括購買プロトコル",
+        "desc": "生産施設の一括購入（x1 / x10 / x100 / 最大）を解放",
+        "flavor": "時空を超えて資材を同時に転送し、あらゆる施設を束で構築する購買プロトコルを確立する。"
+      },
+      "click_time_skip_p3": {
+        "name": "時間干渉クリック++",
+        "desc": "時間干渉クリックの基本進行時間を 0.25秒 に強化",
+        "flavor": "エントロピーの矢をも指先で押し進め、一撃ごとに宇宙の寿命を大きく削り取る。"
+      },
+      "negentropy_compressor": {
+        "name": "ネゲントロピー圧縮炉",
+        "desc": "拡散した虚無から負のエントロピーを凝縮し、新たな特異点を創成する",
+        "flavor": "完全に平らにならされた宇宙の果てで、次の『生命の雫』を落とすための究極の炉。"
+      }
+    }
+  },
+  "en": {
+    "ui": {
+      "tp_caption": "TIME PARTICLES (TP)",
+      "tps_suffix": "/s",
+      "tp_mult_prefix": "TP MULT ",
+      "facility_header": "FACILITIES",
+      "research_header": "RESEARCH",
+      "flavor_header": "OBSERVATION LOG",
+      "buy_max": "MAX",
+      "new_log_btn": "▼ NEW LOG",
+      "goal_prefix": "TASK: ",
+      "goal_default": "TASK: --",
+      "goal_final": "TASK: Generate a new singularity",
+      "remaining_caption": "TIME REMAINING:",
+      "speed_prefix": "SPEED x",
+      "scale_normal": "VIEW: LIN",
+      "scale_log": "VIEW: LOG",
+      "exp_done_colon": "COMPLETE:",
+      "report_complete_btn": "REPORT COMPLETION",
+      "exp_done": "COMPLETE",
+      "detach_btn": "DETACH SINGULARITY",
+      "processing": "PROCESSING",
+      "exit_door_btn": "STEP OUTSIDE",
+      "warp_prepare_btn": "PREPARE FOR WARP",
+      "safety_release_btn": "RELEASE FINAL SAFETY",
+      "final_detach_caption": "[SYSTEM] Singularity detachment and drop confirmed.",
+      "owned_fmt": "Owned: %s",
+      "purchased_label": "DONE",
+      "settings_title": "SETTINGS",
+      "settings_master": "Master Volume",
+      "settings_bgm": "BGM Volume",
+      "settings_sfx": "SFX Volume",
+      "settings_cinematic": "Cinematic Volume",
+      "settings_lang": "Language / 言語",
+      "settings_lang_restart": "Restart to Apply",
+      "settings_fullscreen": "Fullscreen",
+      "settings_enabled": "Enabled",
+      "settings_progress_scale": "Progress Scale",
+      "scale_opt_linear": "Linear",
+      "scale_opt_log": "Logarithmic",
+      "tooltip_per_unit": "Per Unit",
+      "tooltip_unit_speed": "Speed",
+      "tooltip_total_tps": "Total TP/s",
+      "tooltip_total_speed": "Total Speed"
+    },
+    "goals": {
+      "pitch_drop": "TASK: Wait for the pitch drop",
+      "supernova": "TASK: Witness the end of the Sun",
+      "black_hole": "TASK: Wait for the black hole to evaporate"
+    },
+    "facilities": {
+      "hourglass": {
+        "name": "Hourglass",
+        "desc": "+0.4 TP / s",
+        "flavor": "With every falling grain of sand, a sliver of time crystallizes."
+      },
+      "wall_clock": {
+        "name": "Wall Clock",
+        "desc": "+4.0 TP / s",
+        "flavor": "The hands on the wall begin ticking in silent, steady rhythm."
+      },
+      "sundial": {
+        "name": "Sundial",
+        "desc": "+36.0 TP / s",
+        "flavor": "The shadow of the room's bulb casts time across the dial in place of the Sun."
+      },
+      "calendar": {
+        "name": "Calendar",
+        "desc": "+336.0 TP / s",
+        "flavor": "With each page turned, only the seasons of the lab quietly advance."
+      },
+      "orrery": {
+        "name": "Orrery",
+        "desc": "+3,200.0 TP / s",
+        "flavor": "Tiny brass planets begin their orbits toward an eventual end."
+      },
+      "atomic_clock": {
+        "name": "Atomic Clock",
+        "desc": "+32,000.0 TP / s",
+        "flavor": "Cesium hyperfine transitions measure time with precision impervious to lab tremors."
+      },
+      "solar_probe": {
+        "name": "Solar Probe",
+        "desc": "+350,000.0 TP / s",
+        "flavor": "Aiming its heat shield at the Sun, it scoops the first cosmic-scale TP from the corona."
+      },
+      "artificial_comet": {
+        "name": "Artificial Comet",
+        "desc": "+3,850,000.0 TP / s",
+        "flavor": "An icy body launched into a vast ellipse trails a pale blue tail of time in the solar wind."
+      },
+      "space_telescope": {
+        "name": "Space Telescope",
+        "desc": "+45,500,000.0 TP / s",
+        "flavor": "Deployed beyond the Sun's glare, it observes temporal ripples from distant stars."
+      },
+      "dyson_belt": {
+        "name": "Dyson Sphere",
+        "desc": "+560,000,000.0 TP / s",
+        "flavor": "A colossal collector shell spanning equator to poles converts all stellar radiation into TP."
+      },
+      "deep_space_probe": {
+        "name": "Deep Space Probe",
+        "desc": "+7,000,000,000.0 TP / s",
+        "flavor": "Crossing the heliopause into interstellar space, it beams faint time signals back from afar."
+      },
+      "cmb_observer": {
+        "name": "Interstellar Warp Drive",
+        "desc": "+84,000,000,000.0 TP / s",
+        "flavor": "Folds spacetime to enable long-range jumps beyond the solar gravity well, paving the way to the next observation target."
+      },
+      "penrose_gen": {
+        "name": "Penrose Generator",
+        "desc": "+3.00e13 TP / s",
+        "flavor": "Drops mass into the ergosphere to siphon rotational energy and TP by force."
+      },
+      "hawking_condenser": {
+        "name": "Hawking Condenser",
+        "desc": "+2.60e14 TP / s",
+        "flavor": "Captures subtle quantum fluctuations at the event horizon, condensing pure time particles."
+      },
+      "time_machine": {
+        "name": "Time Machine",
+        "desc": "+2.20e15 TP / s",
+        "flavor": "Sends the same second back through a wormhole, harvesting TP in defiance of causality."
+      },
+      "gravity_crystal": {
+        "name": "Gravity Crystal Reactor",
+        "desc": "+1.90e16 TP / s",
+        "flavor": "Extreme gravity near the horizon compresses aeons outside into an instant, refining time crystals."
+      },
+      "vacuum_pump": {
+        "name": "Quantum Vacuum Pump",
+        "desc": "+1.60e17 TP / s",
+        "flavor": "Chips at the floor of the void, pumping unborn time from the sea of zero-point energy."
+      },
+      "entropy_reverser": {
+        "name": "Entropy Reverser",
+        "desc": "+1.40e18 TP / s",
+        "flavor": "Overpowers the Second Law of Thermodynamics to reverse time at the edge of the dying cosmos."
+      }
+    },
+    "researches": {
+      "pitch_accel_1": {
+        "name": "Lab Accelerator",
+        "desc": "Experiment speed x3.0 / All TP x1.05",
+        "flavor": "Slightly raises the thermal bath temperature, shaking the wall of viscosity."
+      },
+      "tp_boost_all": {
+        "name": "TP Yield Boost",
+        "desc": "All TP gain +20%",
+        "flavor": "Raises temporal extraction across the entire array, drawing more TP from every instrument."
+      },
+      "hourglass_x2": {
+        "name": "Quartz Hourglass",
+        "desc": "Hourglass TP output x2.0",
+        "flavor": "Ultra-fine quartz sand knows no friction, marking denser seconds."
+      },
+      "wall_clock_x2": {
+        "name": "Tourbillon Wall Clock",
+        "desc": "Wall Clock TP output x2.0",
+        "flavor": "A gravity-canceling escapement drives the wall second hand with twice the precision."
+      },
+      "sundial_x2": {
+        "name": "Sidereal Sundial",
+        "desc": "Sundial TP output x2.0",
+        "flavor": "Graduated to sidereal time rather than solar, slicing even the bulb's shadow sharply."
+      },
+      "calendar_x2": {
+        "name": "Perpetual Calendar",
+        "desc": "Calendar TP output x2.0",
+        "flavor": "An endless perpetual calendar doubles the weight of every passing month."
+      },
+      "orrery_x2": {
+        "name": "Keplerian Orrery",
+        "desc": "Orrery TP output x2.0",
+        "flavor": "Precision gears modeling true elliptical orbits resonate with planetary motion."
+      },
+      "atomic_clock_x2": {
+        "name": "Optical Lattice Clock",
+        "desc": "Atomic Clock TP output x2.0",
+        "flavor": "Atoms trapped in a magic-wavelength laser lattice weave time with cosmic stability."
+      },
+      "click_combo_mult": {
+        "name": "Resonant Click",
+        "desc": "Consecutive clicks boost TP gain up to x2.0",
+        "flavor": "Steady rhythmic observation resonantly amplifies temporal harvest efficiency."
+      },
+      "click_time_skip": {
+        "name": "Temporal Click",
+        "desc": "Each click advances experiment time (base 0.1s scaled by speed)",
+        "flavor": "The observer's gaze itself pushes causality forward, shaving time with every beat."
+      },
+      "tp_boost_phase2": {
+        "name": "Stellar Energy Tap",
+        "desc": "All TP gain +25%",
+        "flavor": "Links stellar fusion output directly to the observation circuit, boosting global TP yield."
+      },
+      "solar_probe_x2": {
+        "name": "Lagrange Solar Net",
+        "desc": "Solar Probe TP output x2.0",
+        "flavor": "Synchronized satellites at Lagrange points capture every subtle pulse of solar activity."
+      },
+      "artificial_comet_x2": {
+        "name": "Halley Resonance Comet",
+        "desc": "Artificial Comet TP output x2.0",
+        "flavor": "Recrystallizing at every perihelion, twin tails scatter double the temporal yield."
+      },
+      "space_telescope_x2": {
+        "name": "Infrared Space Array",
+        "desc": "Space Telescope TP output x2.0",
+        "flavor": "Segmented gold mirrors pierce cosmic dust to double temporal observation sensitivity."
+      },
+      "dyson_belt_x2": {
+        "name": "Multi-Layer Dyson Swarm",
+        "desc": "Dyson Sphere TP output x2.0",
+        "flavor": "Inclined collector shells harvest every steradian of stellar output."
+      },
+      "deep_space_probe_x2": {
+        "name": "RTG Deep Space Probe",
+        "desc": "Deep Space Probe TP output x2.0",
+        "flavor": "Radioisotope batteries and high-gain dishes double interstellar time transmission."
+      },
+      "cmb_observer_x2": {
+        "name": "Hyperspace Jump Core",
+        "desc": "Interstellar Warp Drive TP output x2.0",
+        "flavor": "Stabilizes local spacetime curvature to its limit, doubling energy extraction and jump precision."
+      },
+      "click_tps_synergy": {
+        "name": "Chrono Feedback",
+        "desc": "Adds 1% of TP/s to each click",
+        "flavor": "Channels the torrent of megastructure time back into the observer's fingertips."
+      },
+      "click_combo_cap_p2": {
+        "name": "Resonant Click+",
+        "desc": "Increases Resonant Click max multiplier to x2.5",
+        "flavor": "Syncing with the cosmic array pushes click resonance one tier higher."
+      },
+      "click_time_skip_p2": {
+        "name": "Temporal Click+",
+        "desc": "Increases Temporal Click base advance to 0.15s",
+        "flavor": "Gazing into the cosmos's oldest light deepens causal reach per pulse."
+      },
+      "tp_boost_phase3": {
+        "name": "Horizon Extraction",
+        "desc": "All TP gain +30%",
+        "flavor": "Reads holographic data directly from the event horizon to elevate total TP yield."
+      },
+      "penrose_gen_x2": {
+        "name": "Superradiant Penrose",
+        "desc": "Penrose Generator TP output x2.0",
+        "flavor": "Resonant mirrors around the black hole double superradiant amplification."
+      },
+      "hawking_condenser_x2": {
+        "name": "Quantum Hawking Condenser",
+        "desc": "Hawking Condenser TP output x2.0",
+        "flavor": "Forcibly separates virtual pairs at the horizon to double evaporation yield."
+      },
+      "time_machine_x2": {
+        "name": "Multi-Loop Time Machine",
+        "desc": "Time Machine TP output x2.0",
+        "flavor": "Folds self-consistent closed timelike curves twice over to double output per second."
+      },
+      "gravity_crystal_x2": {
+        "name": "Critical Gravity Crystal",
+        "desc": "Gravity Crystal Reactor TP output x2.0",
+        "flavor": "Grows crystal lattices under near-infinite redshift to double temporal density."
+      },
+      "vacuum_pump_x2": {
+        "name": "Abyssal Vacuum Pump",
+        "desc": "Quantum Vacuum Pump TP output x2.0",
+        "flavor": "Tunnels deeper into the false vacuum to draw twice the time from nothingness."
+      },
+      "entropy_reverser_x2": {
+        "name": "Maxwell's Demon",
+        "desc": "Entropy Reverser TP output x2.0",
+        "flavor": "An ultimate intelligence sorting thermal fluctuations reverses heat death for double TP."
+      },
+      "facility_speed_bonus": {
+        "name": "Spacetime Sync",
+        "desc": "Boosts speed bonus per facility owned (+0.004 Lab / +0.02 Sun / +0.04 BH per Lv)",
+        "flavor": "Synchronizes instruments across every era onto one timeline, turning sheer count into thrust."
+      },
+      "bulk_buy_unlock": {
+        "name": "Bulk Protocol",
+        "desc": "Unlocks bulk facility purchase (x1 / x10 / x100 / MAX)",
+        "flavor": "Transfers materials across spacetime simultaneously to construct facilities in bulk."
+      },
+      "click_time_skip_p3": {
+        "name": "Temporal Click++",
+        "desc": "Increases Temporal Click base advance to 0.25s",
+        "flavor": "Pushes even the arrow of entropy forward with each pulse, carving away cosmic lifespan."
+      },
+      "negentropy_compressor": {
+        "name": "Negentropy Compressor",
+        "desc": "Condenses negative entropy from the diffused void to forge a new singularity",
+        "flavor": "The ultimate furnace at the edge of a flattened universe, built to drop the next Seed of Life."
+      }
+    }
+  }
+}

@@ -4,6 +4,7 @@ class_name PitchDrop3D
 
 signal exit_cutscene_finished
 signal warp_cutscene_finished
+signal intro_cutscene_finished
 
 @export_range(0.0, 1.0) var drop_progress: float = 0.25:
 	set(value):
@@ -50,6 +51,15 @@ var _exit_cutscene_completed: bool = false
 var _exit_cutscene_t: float = 0.0
 const EXIT_CUTSCENE_DURATION := 19.5
 
+var _intro_cutscene_active: bool = false
+var _intro_standing_active: bool = false
+var _intro_standing_t: float = 0.0
+const INTRO_STAND_DURATION := 5.10
+var _intro_lay_pos: Vector3 = Vector3(0.12, -0.45, 3.85)
+var _intro_lay_quat: Quaternion = Quaternion.IDENTITY
+var _base_cam_quat: Quaternion = Quaternion.IDENTITY
+var _idle_sway_blend: float = 1.0
+
 var _warp_active: bool = false
 var _warp_completed: bool = false
 var _warp_t: float = 0.0
@@ -64,7 +74,19 @@ var _warp_flash_quad: MeshInstance3D
 var _warp_flash_mat: StandardMaterial3D
 var _space_star_mat: StandardMaterial3D
 var _warp_audio_player: AudioStreamPlayer
-var _warp_sfx_stream: AudioStreamWAV
+var _warp_sfx_stream: AudioStream
+var _flyby_audio_player: AudioStreamPlayer
+var _flyby_sfx_stream: AudioStream
+var _flyby_sfx_triggered: bool = false
+var _door_audio_player: AudioStreamPlayer
+var _door_sfx_stream: AudioStream
+var _door_sfx_triggered: bool = false
+var _walking_audio_player: AudioStreamPlayer
+var _walking_sfx_stream: AudioStream
+var _brownnoise_audio_player: AudioStreamPlayer
+var _brownnoise_stream: AudioStream
+var _brownnoise_tween: Tween
+var _brownnoise_base_db: float = -16.0
 
 
 func set_facility_owned(facility_id: String, owned: bool) -> void:
@@ -93,7 +115,9 @@ func _ready() -> void:
 	_camera.look_at(Vector3(0.0, 0.85, 0.0), Vector3.UP)
 	_base_cam_pos = _camera.position
 	_base_cam_rot = _camera.rotation
+	_base_cam_quat = _camera.quaternion
 	_start_cam_global_pos = _camera.global_position
+	prepare_intro_ceiling_pose()
 	_detached_mesh = _create_revolved_mesh([
 		Vector2(0.15, 0.0),
 		Vector2(0.10, 0.035),
@@ -108,6 +132,11 @@ func _ready() -> void:
 	if _facility_props != null and _door_hinge != null:
 		_facility_props.attach_calendars_to_door(_door_hinge)
 	_update_drop_geometry()
+	_setup_flyby_audio()
+	_setup_door_audio()
+	_setup_walking_audio()
+	_setup_brownnoise_audio()
+	_setup_warp_audio()
 
 
 func start_exit_cutscene() -> void:
@@ -116,6 +145,14 @@ func start_exit_cutscene() -> void:
 	_exit_cutscene_active = true
 	_exit_cutscene_completed = false
 	_exit_cutscene_t = 0.0
+	_flyby_sfx_triggered = false
+	if _flyby_audio_player != null:
+		_flyby_audio_player.stop()
+	_door_sfx_triggered = false
+	if _door_audio_player != null:
+		_door_audio_player.stop()
+	if _walking_audio_player != null:
+		_walking_audio_player.stop()
 	_orbit_time = 0.0
 	_walk_dist = 0.0
 	_walk_bob_weight = 0.0
@@ -136,6 +173,18 @@ func jump_to_post_cutscene_state() -> void:
 		_warp_flash_quad.visible = false
 	if _warp_audio_player != null:
 		_warp_audio_player.stop()
+	_flyby_sfx_triggered = false
+	if _flyby_audio_player != null:
+		_flyby_audio_player.stop()
+	_door_sfx_triggered = false
+	if _door_audio_player != null:
+		_door_audio_player.stop()
+	if _walking_audio_player != null:
+		_walking_audio_player.stop()
+	if _brownnoise_tween != null and _brownnoise_tween.is_running():
+		_brownnoise_tween.kill()
+	if _brownnoise_audio_player != null:
+		_brownnoise_audio_player.stop()
 	if _camera != null:
 		_camera.fov = 56.5
 	_exit_cutscene_active = true
@@ -173,14 +222,24 @@ func start_supernova_warp_cutscene() -> void:
 		_warp_streaks.visible = true
 	if _warp_flash_quad != null:
 		_warp_flash_quad.visible = false
-	if _warp_audio_player != null:
-		_warp_audio_player.play()
 
 
 func reset_exit_cutscene() -> void:
 	_exit_cutscene_active = false
 	_exit_cutscene_completed = false
 	_exit_cutscene_t = 0.0
+	_flyby_sfx_triggered = false
+	if _flyby_audio_player != null:
+		_flyby_audio_player.stop()
+	_door_sfx_triggered = false
+	if _door_audio_player != null:
+		_door_audio_player.stop()
+	if _walking_audio_player != null:
+		_walking_audio_player.stop()
+	if _brownnoise_tween != null and _brownnoise_tween.is_running():
+		_brownnoise_tween.kill()
+	if _brownnoise_audio_player != null:
+		_brownnoise_audio_player.stop()
 	_warp_active = false
 	_warp_completed = false
 	_warp_t = 0.0
@@ -194,6 +253,18 @@ func reset_exit_cutscene() -> void:
 		_warp_flash_quad.visible = false
 	if _warp_audio_player != null:
 		_warp_audio_player.stop()
+	_flyby_sfx_triggered = false
+	if _flyby_audio_player != null:
+		_flyby_audio_player.stop()
+	_door_sfx_triggered = false
+	if _door_audio_player != null:
+		_door_audio_player.stop()
+	if _walking_audio_player != null:
+		_walking_audio_player.stop()
+	if _brownnoise_tween != null and _brownnoise_tween.is_running():
+		_brownnoise_tween.kill()
+	if _brownnoise_audio_player != null:
+		_brownnoise_audio_player.stop()
 	var env_node := get_node_or_null("WorldEnvironment") as WorldEnvironment
 	if env_node != null and env_node.environment != null:
 		env_node.environment.fog_density = 0.026
@@ -259,14 +330,94 @@ func _process(delta: float) -> void:
 	if _exit_cutscene_active:
 		_update_exit_cutscene(delta)
 		return
+	if _intro_cutscene_active:
+		_update_intro_cutscene(delta)
+		return
 
-	var sway_x := sin(_cam_time * 0.14) * 0.014 + sin(_cam_time * 0.31) * 0.005
-	var sway_y := cos(_cam_time * 0.12) * 0.010 + sin(_cam_time * 0.27) * 0.004
-	var rot_x := sin(_cam_time * 0.10) * 0.0045
-	var rot_y := cos(_cam_time * 0.09) * 0.0055
-	var rot_z := sin(_cam_time * 0.07) * 0.0030
+	_idle_sway_blend = minf(1.0, _idle_sway_blend + delta / 1.2)
+	var sway_x := (sin(_cam_time * 0.14) * 0.014 + sin(_cam_time * 0.31) * 0.005) * _idle_sway_blend
+	var sway_y := (cos(_cam_time * 0.12) * 0.010 + sin(_cam_time * 0.27) * 0.004) * _idle_sway_blend
+	var rot_x := sin(_cam_time * 0.10) * 0.0045 * _idle_sway_blend
+	var rot_y := cos(_cam_time * 0.09) * 0.0055 * _idle_sway_blend
+	var rot_z := sin(_cam_time * 0.07) * 0.0030 * _idle_sway_blend
 	_camera.position = _base_cam_pos + Vector3(sway_x, sway_y, 0.0)
 	_camera.rotation = _base_cam_rot + Vector3(rot_x, rot_y, rot_z)
+
+
+func prepare_intro_ceiling_pose() -> void:
+	if _camera == null:
+		return
+	_intro_cutscene_active = true
+	_intro_standing_active = false
+	_intro_standing_t = 0.0
+	_idle_sway_blend = 0.0
+	_camera.position = _intro_lay_pos
+	# Look nearly straight up at the ceiling, keeping the apparatus out of frame
+	_camera.look_at(Vector3(0.05, 3.55, 2.45), Vector3.UP)
+	_camera.rotate_object_local(Vector3.FORWARD, -0.14)
+	_intro_lay_quat = _camera.quaternion
+
+
+func start_intro_stand_up() -> void:
+	if not _intro_cutscene_active:
+		return
+	_intro_standing_active = true
+	_intro_standing_t = 0.0
+
+
+func skip_intro_to_ready_pose() -> void:
+	_intro_cutscene_active = false
+	_intro_standing_active = false
+	_intro_standing_t = 0.0
+	_idle_sway_blend = 1.0
+	if _camera != null:
+		_camera.position = _base_cam_pos
+		_camera.rotation = _base_cam_rot
+
+
+func _update_intro_cutscene(delta: float) -> void:
+	if _camera == null:
+		return
+	if not _intro_standing_active:
+		var breath_y := sin(_cam_time * 1.15) * 0.008
+		var breath_rx := cos(_cam_time * 1.05) * 0.006
+		var breath_rz := sin(_cam_time * 0.72) * 0.005
+		_camera.position = _intro_lay_pos + Vector3(0.0, breath_y, 0.0)
+		_camera.quaternion = _intro_lay_quat * Quaternion.from_euler(Vector3(breath_rx, 0.0, breath_rz))
+		return
+
+	_intro_standing_t = minf(1.0, _intro_standing_t + delta / INTRO_STAND_DURATION)
+	var u := _intro_standing_t
+	var lift_t := smoothstep(0.08, 0.72, u)
+	var look_t := smoothstep(0.10, 0.86, u)
+
+	# Slight push-down before pushing oneself up from the floor, plus natural lateral sway
+	var push_dip := -0.07 * sin(clampf(u / 0.18, 0.0, 1.0) * PI)
+	var lateral_sway := sin(u * PI * 1.6) * 0.055 * (1.0 - smoothstep(0.74, 1.0, u))
+	var pos := _intro_lay_pos.lerp(_base_cam_pos, lift_t)
+	pos.y += push_dip
+	pos.x += lateral_sway
+
+	# Look around left then right as standing up before noticing and settling on the apparatus
+	var scan_mask := smoothstep(0.08, 0.20, u) * (1.0 - smoothstep(0.76, 0.96, u))
+	var left_peek := 0.46 * exp(-pow((u - 0.30) / 0.13, 2.0))
+	var right_peek := -0.44 * exp(-pow((u - 0.58) / 0.13, 2.0))
+	var yaw_offset := (left_peek + right_peek) * scan_mask
+	var pitch_offset := 0.10 * scan_mask
+	var roll_offset := -yaw_offset * 0.15
+
+	var base_q := _intro_lay_quat.slerp(_base_cam_quat, look_t)
+	var look_around_q := Quaternion.from_euler(Vector3(pitch_offset, yaw_offset, roll_offset))
+	_camera.position = pos
+	_camera.quaternion = base_q * look_around_q
+
+	if u >= 1.0:
+		_intro_cutscene_active = false
+		_intro_standing_active = false
+		_idle_sway_blend = 0.0
+		_camera.position = _base_cam_pos
+		_camera.quaternion = _base_cam_quat
+		intro_cutscene_finished.emit()
 
 
 func _update_exit_cutscene(delta: float) -> void:
@@ -333,6 +484,9 @@ func _update_exit_cutscene(delta: float) -> void:
 			_passing_rock.rotation = Vector3(rock_t * 2.4, rock_t * 3.1, rock_t * 1.5)
 		else:
 			_passing_rock.visible = false
+	_update_door_audio(u)
+	_update_flyby_audio(u)
+	_update_brownnoise_door_boost(u)
 
 	# Gaze choreography:
 	# 0.28..0.465: keep gaze down on the handle / lower door & threshold so space isn't seen yet
@@ -386,6 +540,7 @@ func _update_exit_cutscene(delta: float) -> void:
 	var horiz_speed := step_dist / maxf(delta, 0.001)
 	var target_bob_w := clampf((horiz_speed - 0.15) / 1.1, 0.0, 1.0)
 	_walk_bob_weight = lerpf(_walk_bob_weight, target_bob_w, minf(1.0, delta * 10.0))
+	_update_walking_audio(u)
 
 	var step_phase := _walk_dist * 1.75
 	cam_pos.y += sin(step_phase * 2.0) * 0.036 * _walk_bob_weight
@@ -417,6 +572,194 @@ func _update_exit_cutscene(delta: float) -> void:
 	if u >= 1.0 and not _exit_cutscene_completed:
 		_exit_cutscene_completed = true
 		exit_cutscene_finished.emit()
+
+
+func _setup_brownnoise_audio() -> void:
+	_brownnoise_stream = load("res://assets/audio/bgm/brownnoise.mp3") as AudioStream
+	if _brownnoise_stream == null:
+		return
+	if _brownnoise_stream is AudioStreamMP3:
+		(_brownnoise_stream as AudioStreamMP3).loop = true
+	_brownnoise_audio_player = AudioStreamPlayer.new()
+	_brownnoise_audio_player.bus = &"Cinematic"
+	_brownnoise_audio_player.stream = _brownnoise_stream
+	_brownnoise_audio_player.volume_db = -80.0
+	add_child(_brownnoise_audio_player)
+
+
+func start_exit_brownnoise_fade_in(duration: float = 1.6) -> void:
+	if _brownnoise_audio_player == null or _brownnoise_stream == null:
+		return
+	if _brownnoise_tween != null and _brownnoise_tween.is_running():
+		_brownnoise_tween.kill()
+	_brownnoise_base_db = -10.0
+	_brownnoise_audio_player.volume_db = -80.0
+	_brownnoise_audio_player.play()
+	_brownnoise_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_brownnoise_tween.tween_property(_brownnoise_audio_player, "volume_db", _brownnoise_base_db, duration)
+
+
+func _setup_warp_audio() -> void:
+	if _warp_audio_player != null:
+		return
+	_warp_sfx_stream = load("res://assets/audio/sfx/warp_sound.mp3") as AudioStream
+	if _warp_sfx_stream == null:
+		return
+	_warp_audio_player = AudioStreamPlayer.new()
+	_warp_audio_player.bus = &"Cinematic"
+	_warp_audio_player.stream = _warp_sfx_stream
+	_warp_audio_player.pitch_scale = 1.0
+	_warp_audio_player.volume_db = 1.5
+	add_child(_warp_audio_player)
+
+
+func start_warp_sound_early() -> void:
+	_setup_warp_audio()
+	if _warp_audio_player == null or _warp_sfx_stream == null:
+		return
+	_warp_audio_player.pitch_scale = 1.0
+	_warp_audio_player.volume_db = -24.0
+	_warp_audio_player.play(84.6)
+	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_warp_audio_player, "volume_db", 1.5, 0.90)
+
+
+func start_warp_brownnoise_fade_in(duration: float = 1.6) -> void:
+	if _brownnoise_audio_player == null or _brownnoise_stream == null:
+		return
+	if _brownnoise_tween != null and _brownnoise_tween.is_running():
+		_brownnoise_tween.kill()
+	_brownnoise_base_db = -8.0
+	_brownnoise_audio_player.volume_db = -80.0
+	_brownnoise_audio_player.play()
+	_brownnoise_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_brownnoise_tween.tween_property(_brownnoise_audio_player, "volume_db", _brownnoise_base_db, duration)
+
+
+func fade_out_exit_brownnoise(duration: float = 1.1) -> void:
+	if _brownnoise_audio_player == null:
+		return
+	if _brownnoise_tween != null and _brownnoise_tween.is_running():
+		_brownnoise_tween.kill()
+	_brownnoise_tween = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_brownnoise_tween.tween_property(_brownnoise_audio_player, "volume_db", -80.0, duration)
+	_brownnoise_tween.tween_callback(func() -> void:
+		if _brownnoise_audio_player != null:
+			_brownnoise_audio_player.stop()
+	)
+
+
+func _update_brownnoise_door_boost(u: float) -> void:
+	if _brownnoise_audio_player == null or not _brownnoise_audio_player.playing or _exit_cutscene_completed:
+		return
+	if u < 0.325:
+		return
+	# Once the door opens (0.325 -> 0.44), swell the low drone louder as space opens up
+	if _brownnoise_tween != null and _brownnoise_tween.is_running():
+		_brownnoise_tween.kill()
+	var open_t := smoothstep(0.325, 0.44, u)
+	_brownnoise_audio_player.volume_db = lerpf(_brownnoise_base_db, 1.5, open_t)
+
+
+func _setup_walking_audio() -> void:
+	_walking_sfx_stream = load("res://assets/audio/sfx/walking.mp3") as AudioStream
+	if _walking_sfx_stream == null:
+		return
+	if _walking_sfx_stream is AudioStreamMP3:
+		(_walking_sfx_stream as AudioStreamMP3).loop = true
+	_walking_audio_player = AudioStreamPlayer.new()
+	_walking_audio_player.bus = &"Cinematic"
+	_walking_audio_player.stream = _walking_sfx_stream
+	_walking_audio_player.pitch_scale = 0.95
+	_walking_audio_player.volume_db = -80.0
+	add_child(_walking_audio_player)
+
+
+func _update_walking_audio(u: float) -> void:
+	if _walking_audio_player == null or _walking_sfx_stream == null:
+		return
+	var in_recoil := (u >= 0.492 and u <= 0.560)
+	if _exit_cutscene_completed or u >= 0.74 or (not in_recoil and _walk_bob_weight <= 0.05):
+		if _walking_audio_player.playing and not _walking_audio_player.stream_paused:
+			_walking_audio_player.stream_paused = true
+		return
+	if not _walking_audio_player.playing:
+		_walking_audio_player.play()
+	elif _walking_audio_player.stream_paused:
+		_walking_audio_player.stream_paused = false
+
+	if in_recoil:
+		# Urgent, hurried footsteps when recoiling backward from outer space
+		var recoil_env := smoothstep(0.492, 0.505, u) * (1.0 - smoothstep(0.532, 0.560, u))
+		_walking_audio_player.pitch_scale = 1.28
+		_walking_audio_player.volume_db = lerpf(-28.0, 1.5, recoil_env)
+	elif u >= 0.58:
+		# Cautious, quieter steps on the second approach
+		var vol_t := smoothstep(0.05, 0.45, _walk_bob_weight)
+		_walking_audio_player.pitch_scale = 0.90
+		_walking_audio_player.volume_db = lerpf(-38.0, -7.5, vol_t)
+	else:
+		var vol_t := smoothstep(0.05, 0.45, _walk_bob_weight)
+		_walking_audio_player.pitch_scale = 0.95
+		_walking_audio_player.volume_db = lerpf(-38.0, -5.0, vol_t)
+
+
+func _setup_door_audio() -> void:
+	_door_sfx_stream = load("res://assets/audio/sfx/door_opening.mp3") as AudioStream
+	if _door_sfx_stream == null:
+		return
+	_door_audio_player = AudioStreamPlayer.new()
+	_door_audio_player.bus = &"Cinematic"
+	_door_audio_player.stream = _door_sfx_stream
+	_door_audio_player.pitch_scale = 0.72
+	_door_audio_player.volume_db = -80.0
+	add_child(_door_audio_player)
+
+
+func _update_door_audio(u: float) -> void:
+	if _door_audio_player == null or _door_sfx_stream == null:
+		return
+	if u < 0.265 or u > 0.54 or _exit_cutscene_completed:
+		if _door_audio_player.playing:
+			_door_audio_player.stop()
+		return
+	if not _door_sfx_triggered:
+		_door_sfx_triggered = true
+		_door_audio_player.volume_db = -3.0
+		_door_audio_player.play()
+	if u > 0.42:
+		var fade_out := 1.0 - smoothstep(0.42, 0.54, u)
+		_door_audio_player.volume_db = lerpf(-45.0, -3.0, fade_out)
+
+
+func _setup_flyby_audio() -> void:
+	_flyby_sfx_stream = load("res://assets/audio/sfx/meteor_flyby.mp3") as AudioStream
+	if _flyby_sfx_stream == null:
+		return
+	_flyby_audio_player = AudioStreamPlayer.new()
+	_flyby_audio_player.bus = &"Cinematic"
+	_flyby_audio_player.stream = _flyby_sfx_stream
+	_flyby_audio_player.volume_db = -80.0
+	add_child(_flyby_audio_player)
+
+
+func _update_flyby_audio(u: float) -> void:
+	if _flyby_audio_player == null or _flyby_sfx_stream == null:
+		return
+	if u < 0.61 or u > 0.88 or _exit_cutscene_completed:
+		if _flyby_audio_player.playing:
+			_flyby_audio_player.stop()
+		return
+	if not _flyby_sfx_triggered:
+		_flyby_sfx_triggered = true
+		var total_len := _flyby_sfx_stream.get_length()
+		var from_pos := clampf(total_len * 0.25, 0.0, maxf(total_len - 5.5, 0.0))
+		_flyby_audio_player.volume_db = -42.0
+		_flyby_audio_player.play(from_pos)
+	var fade_in := smoothstep(0.61, 0.70, u)
+	var fade_out := 1.0 - smoothstep(0.75, 0.88, u)
+	var env := clampf(fade_in * fade_out, 0.0, 1.0)
+	_flyby_audio_player.volume_db = lerpf(-42.0, -3.0, env)
 
 
 func _init_warp_effects() -> void:
@@ -469,91 +812,7 @@ func _init_warp_effects() -> void:
 		_camera.add_child(_warp_flash_quad)
 
 	if _warp_audio_player == null:
-		_warp_audio_player = AudioStreamPlayer.new()
-		_warp_audio_player.volume_db = -9.0
-		_warp_sfx_stream = _generate_warp_depart_sfx()
-		_warp_audio_player.stream = _warp_sfx_stream
-		add_child(_warp_audio_player)
-
-
-func _generate_warp_depart_sfx() -> AudioStreamWAV:
-	var sample_rate := 22050
-	var duration := WARP_CUTSCENE_DURATION
-	var sample_count := int(sample_rate * duration)
-	var data := PackedByteArray()
-	data.resize(sample_count * 2)
-
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 8081
-	var phase_sub := 0.0
-	var phase_hi_a := 0.0
-	var phase_hi_b := 0.0
-	var phase_hi_oct := 0.0
-	var lp_rumble_1 := 0.0
-	var lp_rumble_2 := 0.0
-	var lp_mid := 0.0
-	var lp_hi := 0.0
-	var lp_turb := 0.0
-	var lp_space_a := 0.0
-	var lp_space_b := 0.0
-
-	for i in range(sample_count):
-		var t := float(i) / float(sample_rate)
-		var u := clampf(t / duration, 0.0, 1.0)
-
-		var accel := clampf((u - 0.22) / 0.58, 0.0, 1.0)
-		var cruise := smoothstep(0.24, 0.58, u)
-		var surge := smoothstep(0.76, 1.00, u)
-		var fade_in := smoothstep(0.0, 0.08, u)
-
-		# Heavy 2-stage low-pass brown/cabin rumble ("Goooo..." like moving vehicle interior / starship hull)
-		var raw_n := rng.randf_range(-1.0, 1.0)
-		var rumble_cut := lerpf(0.016, 0.048, accel) + surge * 0.025
-		lp_rumble_1 = lerpf(lp_rumble_1, raw_n, rumble_cut)
-		lp_rumble_2 = lerpf(lp_rumble_2, lp_rumble_1, rumble_cut * 1.25)
-
-		# Slow organic turbulence modulating the rumble
-		lp_turb = lerpf(lp_turb, rng.randf_range(-1.0, 1.0), 0.0025)
-		var turb_mod := 0.84 + 0.32 * clampf(lp_turb * 3.0, -0.5, 0.5)
-
-		# Mid-low propulsion air body
-		lp_mid = lerpf(lp_mid, raw_n, lerpf(0.05, 0.14, accel))
-		var mid_band := (lp_mid - lp_rumble_2) * 0.75
-
-		# Supportive deep sub-bass thrum (38Hz -> 62Hz)
-		var freq_sub := lerpf(38.0, 62.0, accel) + surge * 18.0
-		phase_sub += TAU * freq_sub / float(sample_rate)
-		var s_sub := (sin(phase_sub) * 0.30 + sin(phase_sub * 2.0) * 0.10) * (0.25 + 0.75 * cruise)
-
-		# Warm mid-range warp harmonic swell (capped below piercing highs, no harsh air hiss)
-		var freq_hi := lerpf(210.0, 460.0, pow(accel, 0.85)) + surge * 180.0
-		phase_hi_a += TAU * freq_hi / float(sample_rate)
-		phase_hi_b += TAU * (freq_hi * 1.005) / float(sample_rate)
-		var hi_tone_env := smoothstep(0.24, 0.65, u) * (0.09 + 0.14 * surge)
-		var s_hi_tone := (sin(phase_hi_a) * 0.55 + sin(phase_hi_b) * 0.45) * hi_tone_env
-
-		# Deep cosmic brown noise across the entire movie (no high-frequency white-noise hiss)
-		var space_raw := rng.randf_range(-1.0, 1.0)
-		lp_space_a = lerpf(lp_space_a, space_raw, 0.018)
-		lp_space_b = lerpf(lp_space_b, lp_space_a, 0.032)
-		var space_swell := 0.72 + 0.28 * sin(TAU * 0.28 * t + 0.7) * cos(TAU * 0.17 * t)
-		var s_space := lp_space_b * 0.65 * space_swell
-
-		var rumble_level := (0.35 + 1.35 * cruise + 0.35 * surge) * turb_mod
-		var s_rumble := lp_rumble_2 * 3.2 * rumble_level + mid_band * (0.12 + 0.32 * cruise)
-
-		var raw_mix := (s_rumble + s_sub + s_hi_tone + s_space) * fade_in
-		var sample := clampf(tanh(raw_mix * 1.25), -1.0, 1.0)
-		var s16 := int(round(sample * 32767.0))
-		data[i * 2] = s16 & 0xFF
-		data[i * 2 + 1] = (s16 >> 8) & 0xFF
-
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = sample_rate
-	wav.stereo = false
-	wav.data = data
-	return wav
+		_setup_warp_audio()
 
 
 func _update_warp_cutscene(delta: float) -> void:
@@ -597,9 +856,9 @@ func _update_warp_cutscene(delta: float) -> void:
 			_warp_streak_positions[i] = p
 			mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(1.0, 1.0, streak_len)), p))
 
-	# 3. Warp exit whiteout (0.80 -> 1.00): builds smoothly to 100% opaque whiteout at the exact scene cut
+	# 3. Warp exit whiteout (0.84 -> 1.00): builds smoothly to 100% opaque whiteout at the exact moment warp_sound drops into silence
 	if _warp_flash_quad != null and _warp_flash_mat != null:
-		var flash_a := smoothstep(0.80, 1.00, u)
+		var flash_a := smoothstep(0.84, 1.00, u)
 		_warp_flash_quad.visible = flash_a > 0.005
 		_warp_flash_mat.albedo_color = Color(0.92, 0.98, 1.0, flash_a)
 
@@ -1069,10 +1328,10 @@ void fragment() {
 	float dx = min(abs(world_pos.x + 6.05), abs(6.05 - world_pos.x));
 	float dy = min(abs(world_pos.y + 1.70), abs(3.55 - world_pos.y));
 	float dz = abs(world_pos.z + 5.35);
-	float ao_xy = smoothstep(0.0, 1.7, max(dx, dy));
-	float ao_xz = smoothstep(0.0, 1.9, max(dx, dz));
-	float ao_yz = smoothstep(0.0, 1.4, max(dy, dz));
-	float ao = mix(0.24, 1.0, ao_xy * ao_xz * ao_yz);
+	float ao_xy = smoothstep(0.0, 1.35, max(dx, dy));
+	float ao_xz = smoothstep(0.0, 1.50, max(dx, dz));
+	float ao_yz = smoothstep(0.0, 1.15, max(dy, dz));
+	float ao = mix(0.48, 1.0, ao_xy * ao_xz * ao_yz);
 	ALBEDO = base * ao;
 	ROUGHNESS = roughness_val;
 }
